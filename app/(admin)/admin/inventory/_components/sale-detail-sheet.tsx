@@ -36,6 +36,8 @@ import {
 } from "@/components/ui/table";
 import { api } from "@/convex/_generated/api";
 import { usePrivilege } from "@/hooks/usePrivilege";
+import { useTrackOpen } from "@/hooks/useTrackOpen";
+import { track } from "@/lib/analytics";
 import { formatKobo } from "@/lib/currency.helpers";
 import { getErrorMessage } from "@/lib/error.helpers";
 import { SaleStatusBadge } from "./sale-columns";
@@ -74,6 +76,9 @@ export function SaleDetailSheet({
   const [customerDialogOpen, setCustomerDialogOpen] = useState(false);
   const [customerId, setCustomerId] = useState("");
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  useTrackOpen("inventory_sale_detail_viewed", saleId !== null, {
+    sale_id: saleId ?? undefined,
+  });
 
   const handleSheetOpenChange = (open: boolean) => {
     if (!open) setPaymentDialogOpen(false);
@@ -90,6 +95,7 @@ export function SaleDetailSheet({
     if (!saleId) return;
     try {
       await voidSale({ saleId });
+      track("inventory_sale_voided", { sale_id: saleId });
       toast.success("Sale voided");
     } catch (error) {
       toast.error("Could not void sale", {
@@ -101,6 +107,10 @@ export function SaleDetailSheet({
   const handleReverse = async (paymentId: string) => {
     try {
       await reverseSalePayment({ paymentId });
+      track("inventory_sale_payment_reversed", {
+        sale_id: saleId,
+        payment_id: paymentId,
+      });
       toast.success("Payment reversed");
     } catch (error) {
       toast.error("Could not reverse payment", {
@@ -113,6 +123,10 @@ export function SaleDetailSheet({
     if (!saleId) return;
     try {
       await writeOffSale({ saleId, amountKobo: outstandingKobo });
+      track("inventory_sale_written_off", {
+        sale_id: saleId,
+        amount_kobo: outstandingKobo,
+      });
       toast.success("Balance written off");
     } catch (error) {
       toast.error("Could not write off balance", {
@@ -131,6 +145,10 @@ export function SaleDetailSheet({
 
     try {
       await setSaleCustomer({ saleId, customerId: customerId || undefined });
+      track("inventory_sale_customer_set", {
+        sale_id: saleId,
+        customer_id: customerId || undefined,
+      });
       setCustomerDialogOpen(false);
       toast.success("Customer updated");
     } catch (error) {
@@ -188,13 +206,13 @@ export function SaleDetailSheet({
                   <DataList.Item label="Due date">
                     {detail.sale.dueDate
                       ? new Date(detail.sale.dueDate).toLocaleDateString(
-                        "en-NG",
-                        {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        },
-                      )
+                          "en-NG",
+                          {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          },
+                        )
                       : "—"}
                   </DataList.Item>
 
@@ -271,8 +289,8 @@ export function SaleDetailSheet({
                       Change customer
                     </Button>
                     {!detail.sale.voided &&
-                      canManage &&
-                      detail.outstandingKobo > 0 ? (
+                    canManage &&
+                    detail.outstandingKobo > 0 ? (
                       <ConfirmAction
                         title={`Write off ${formatKobo(detail.outstandingKobo)}?`}
                         description="That money stops counting as owed."

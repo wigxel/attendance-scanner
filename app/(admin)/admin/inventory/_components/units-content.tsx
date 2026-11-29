@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/components/inventory/_generated/dataModel";
 import { getErrorMessage } from "@/lib/error.helpers";
+import { track } from "@/lib/analytics";
 import { statusFilterOptions } from "./product-columns";
 import { createUnitColumns, type UnitRow } from "./unit-columns";
 
@@ -57,6 +58,7 @@ export function UnitsContent() {
     async (unit: UnitRow) => {
       try {
         await archiveUnit({ unitId: unit._id });
+        track("inventory_unit_archived", { unit_id: unit._id });
         toast.success("Unit archived");
       } catch (error) {
         toast.error("Could not archive unit", {

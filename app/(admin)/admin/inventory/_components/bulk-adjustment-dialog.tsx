@@ -17,6 +17,8 @@ import { StepperInput } from "@/components/ui/stepper-input";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import { getErrorMessage } from "@/lib/error.helpers";
+import { useTrackOpen } from "@/hooks/useTrackOpen";
+import { track } from "@/lib/analytics";
 import type { StockRow } from "./stock-columns";
 
 type BulkAdjustmentDialogProps = {
@@ -34,6 +36,7 @@ export function BulkAdjustmentDialog({
   const [counts, setCounts] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  useTrackOpen("inventory_bulk_adjustment_opened", open);
 
   const filled = useMemo(
     () =>
@@ -76,6 +79,7 @@ export function BulkAdjustmentDialog({
         rows: changed,
         note: note.trim() || undefined,
       });
+      track("inventory_bulk_adjustment_recorded", { row_count: written });
       toast.success(`Bulk adjustment saved for ${written} products`);
       setCounts({});
       setNote("");

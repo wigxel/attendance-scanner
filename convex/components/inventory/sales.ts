@@ -152,8 +152,8 @@ export const create = mutation({
         args.dueDate?.trim() ||
         (args.channel === "credit"
           ? new Date(Date.parse(now) + 2 * 86_400_000)
-            .toISOString()
-            .slice(0, 10)
+              .toISOString()
+              .slice(0, 10)
           : undefined),
       totalKobo,
       note: args.note?.trim() || undefined,
