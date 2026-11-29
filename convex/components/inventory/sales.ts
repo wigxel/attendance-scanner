@@ -1,6 +1,6 @@
 import type { IndexRange, IndexRangeBuilder } from "convex/server";
 import { paginationOptsValidator } from "convex/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   type MutationCtx,
@@ -47,7 +47,7 @@ type ResolvedLine = LineInput & {
 function ensureKobo(label: string, value: number | undefined) {
   if (value === undefined) return;
   if (!Number.isInteger(value) || value < 0) {
-    throw new Error(`${label} must be a whole number of kobo, 0 or more.`);
+    throw new ConvexError(`${label} must be a whole number of kobo, 0 or more.`);
   }
 }
 
@@ -60,11 +60,11 @@ function isTillChannel(
 
 function ensureLines(lines: LineInput[]) {
   if (lines.length === 0) {
-    throw new Error("A sale needs at least one line.");
+    throw new ConvexError("A sale needs at least one line.");
   }
   for (const line of lines) {
     if (!Number.isFinite(line.quantity) || line.quantity <= 0) {
-      throw new Error("Every line quantity must be more than zero.");
+      throw new ConvexError("Every line quantity must be more than zero.");
     }
     ensureKobo("A line price", line.unitPriceKobo);
   }
@@ -85,9 +85,9 @@ async function resolveSaleLines(
   const resolved: ResolvedLine[] = [];
   for (const line of lines) {
     const product = await ctx.db.get(line.productId);
-    if (!product) throw new Error("Product not found.");
+    if (!product) throw new ConvexError("Product not found.");
     if (!product.active) {
-      throw new Error(`"${product.name}" is archived and cannot be sold.`);
+      throw new ConvexError(`"${product.name}" is archived and cannot be sold.`);
     }
     const { unitFactor } = await resolveUnit(ctx, product, line.unitId);
 
@@ -119,7 +119,7 @@ export const create = mutation({
 
     const customerId = args.customerId?.trim() || undefined;
     if ((args.channel === "credit" || args.channel === "free") && !customerId) {
-      throw new Error("Free and credit sales need a named customer.");
+      throw new ConvexError("Free and credit sales need a named customer.");
     }
 
     const now = new Date().toISOString();
@@ -135,12 +135,12 @@ export const create = mutation({
     if (args.channel === "free" && (args.amountPaidKobo ?? 0) > 0) {
       // A stray money row here would count in collected revenue while the
       // sale itself stays out of booked revenue, and block voiding.
-      throw new Error("A free sale takes no money.");
+      throw new ConvexError("A free sale takes no money.");
     }
     const amountPaidKobo =
       args.amountPaidKobo ?? (isTillChannel(args.channel) ? totalKobo : 0);
     if (amountPaidKobo > totalKobo) {
-      throw new Error("Amount paid cannot be more than the sale total.");
+      throw new ConvexError("Amount paid cannot be more than the sale total.");
     }
 
     const saleId = await ctx.db.insert("sales", {
@@ -152,8 +152,8 @@ export const create = mutation({
         args.dueDate?.trim() ||
         (args.channel === "credit"
           ? new Date(Date.parse(now) + 2 * 86_400_000)
-              .toISOString()
-              .slice(0, 10)
+            .toISOString()
+            .slice(0, 10)
           : undefined),
       totalKobo,
       note: args.note?.trim() || undefined,
@@ -216,11 +216,11 @@ export const voidSale = mutation({
   },
   handler: async (ctx, args) => {
     const sale = await ctx.db.get(args.saleId);
-    if (!sale) throw new Error("Sale not found.");
-    if (sale.voided) throw new Error("This sale is already voided.");
+    if (!sale) throw new ConvexError("Sale not found.");
+    if (sale.voided) throw new ConvexError("This sale is already voided.");
 
     if (await hasMoneyRecorded(ctx, args.saleId)) {
-      throw new Error("This sale has money against it and cannot be voided.");
+      throw new ConvexError("This sale has money against it and cannot be voided.");
     }
 
     const lines = await ctx.db
@@ -261,10 +261,10 @@ export const setSaleCustomer = mutation({
   },
   handler: async (ctx, args) => {
     const sale = await ctx.db.get(args.saleId);
-    if (!sale) throw new Error("Sale not found.");
+    if (!sale) throw new ConvexError("Sale not found.");
 
     if (await hasMoneyRecorded(ctx, args.saleId)) {
-      throw new Error(
+      throw new ConvexError(
         "This sale has money against it; the customer cannot change.",
       );
     }

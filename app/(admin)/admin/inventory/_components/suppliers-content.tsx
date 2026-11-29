@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { createConfirmAction } from "@/components/ui/confirm-action";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
+import { getErrorMessage } from "@/lib/error.helpers";
 import { statusFilterOptions } from "./product-columns";
 import { createSupplierColumns, type SupplierRow } from "./supplier-columns";
 
@@ -57,7 +58,7 @@ export function SuppliersContent() {
         toast.success("Supplier archived");
       } catch (error) {
         toast.error("Could not archive supplier", {
-          description: error instanceof Error ? error.message : "Unknown error",
+          description: getErrorMessage(error)
         });
       }
     },

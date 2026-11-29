@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { api } from "@/convex/_generated/api";
+import { getErrorMessage } from "@/lib/error.helpers";
 
 type RecordPaymentDialogProps = {
   open: boolean;
@@ -49,7 +50,7 @@ export function RecordPaymentDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not record payment", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error)
       });
     }
   };

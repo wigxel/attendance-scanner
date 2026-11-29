@@ -257,10 +257,10 @@ const SALE_CHANNELS: Exclude<SaleChannel, "free">[] = [
 
 function parseDay(value: string, label: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    throw new Error(`${label} must be a date like 2026-11-06.`);
+    throw new ConvexError(`${label} must be a date like 2026-11-06.`);
   }
   if (Number.isNaN(dayBounds(value).fromMs)) {
-    throw new Error(`${label} is not a real date.`);
+    throw new ConvexError(`${label} is not a real date.`);
   }
   return value;
 }
@@ -478,7 +478,7 @@ async function requireCallerId(
     await requireAny(ctx, privileges);
   }
   const id = await readId(ctx);
-  if (!id) throw new Error("Authentication required.");
+  if (!id) throw new ConvexError("Authentication required.");
   return id as string;
 }
 
@@ -1105,10 +1105,10 @@ export const recordSale = mutation({
 
     const customerId = args.customerId?.trim() || undefined;
     if ((args.channel === "credit" || args.channel === "free") && !customerId) {
-      throw new Error("Free and credit sales need a named customer.");
+      throw new ConvexError("Free and credit sales need a named customer.");
     }
     if (customerId && !(await customerExists(ctx, customerId))) {
-      throw new Error("Customer not found.");
+      throw new ConvexError("Customer not found.");
     }
 
     const saleId = await ctx.runMutation(components.inventory.sales.create, {
@@ -1173,7 +1173,7 @@ export const setSaleCustomer = mutation({
 
     const trimmed = customerId?.trim() || undefined;
     if (trimmed && !(await customerExists(ctx, trimmed))) {
-      throw new Error("Customer not found.");
+      throw new ConvexError("Customer not found.");
     }
 
     await ctx.runMutation(components.inventory.sales.setSaleCustomer, {
@@ -1388,7 +1388,7 @@ export const recordCashWithdrawal = mutation({
   },
   handler: async (ctx, args) => {
     const caller = await requireCallerId(ctx, SELL_OR_MANAGE);
-    if (!args.note.trim()) throw new Error("A note is required.");
+    if (!args.note.trim()) throw new ConvexError("A note is required.");
     const withdrawalId = await ctx.runMutation(
       components.inventory.cashWithdrawals.recordWithdrawal,
       { ...args, callerId: caller },
@@ -1699,7 +1699,7 @@ export const metrics = query({
     await requirePrivilege(ctx, PRIVILEGE);
     const start = parseDay(args.start, "Start");
     const end = parseDay(args.end, "End");
-    if (end < start) throw new Error("End must be on or after start.");
+    if (end < start) throw new ConvexError("End must be on or after start.");
 
     const startIso = new Date(dayBounds(start).fromMs).toISOString();
     const endIso = new Date(dayBounds(end).toMs).toISOString();

@@ -3,20 +3,22 @@ import {
   type IndexRangeBuilder,
   paginationOptsValidator,
 } from "convex/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 
 function ensurePositiveKobo(label: string, value: number) {
   if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${label} must be a whole number of kobo, more than 0.`);
+    throw new ConvexError(
+      `${label} must be a whole number of kobo, more than 0.`,
+    );
   }
 }
 
 function ensureWithdrawnAt(value: string | undefined) {
   if (value === undefined) return new Date().toISOString();
   if (Number.isNaN(Date.parse(value))) {
-    throw new Error("withdrawnAt must be a valid date.");
+    throw new ConvexError("withdrawnAt must be a valid date.");
   }
   return value;
 }
@@ -28,14 +30,14 @@ function day(iso: string) {
 /** A withdrawal is dated today or yesterday — never future, never older. */
 function ensureWithdrawnAtInWindow(withdrawnAt: string, now: string) {
   if (day(withdrawnAt) > day(now)) {
-    throw new Error("A withdrawal cannot be dated in the future.");
+    throw new ConvexError("A withdrawal cannot be dated in the future.");
   }
 
   const yesterday = new Date(new Date(now).getTime() - 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
   if (day(withdrawnAt) < yesterday) {
-    throw new Error("A withdrawal can only be dated back one day.");
+    throw new ConvexError("A withdrawal can only be dated back one day.");
   }
 }
 
@@ -150,7 +152,7 @@ export const recordWithdrawal = mutation({
       ctx.db.query("cashWithdrawals").collect(),
     ]);
     if (args.amountKobo > cashInHandKobo(payments, withdrawals)) {
-      throw new Error("That is more than the cash in hand.");
+      throw new ConvexError("That is more than the cash in hand.");
     }
 
     return await ctx.db.insert("cashWithdrawals", {
@@ -176,13 +178,13 @@ export const reverseWithdrawal = mutation({
   },
   handler: async (ctx, args) => {
     const target = await ctx.db.get(args.withdrawalId);
-    if (!target) throw new Error("Withdrawal not found.");
+    if (!target) throw new ConvexError("Withdrawal not found.");
     if (target.kind === "reversal") {
-      throw new Error("A reversal cannot itself be reversed.");
+      throw new ConvexError("A reversal cannot itself be reversed.");
     }
     const rows = await ctx.db.query("cashWithdrawals").collect();
     if (rows.some((row) => row.reversesId === target._id)) {
-      throw new Error("This withdrawal is already reversed.");
+      throw new ConvexError("This withdrawal is already reversed.");
     }
 
     const now = new Date().toISOString();

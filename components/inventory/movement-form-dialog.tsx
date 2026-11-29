@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { api } from "@/convex/_generated/api";
+import { getErrorMessage } from "@/lib/error.helpers";
 
 export type MovementTarget = {
   productId: string;
@@ -51,7 +52,7 @@ export function MovementFormDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not record stock change", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error)
       });
     }
   };

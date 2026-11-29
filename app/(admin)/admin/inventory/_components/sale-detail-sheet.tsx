@@ -37,6 +37,7 @@ import {
 import { api } from "@/convex/_generated/api";
 import { usePrivilege } from "@/hooks/usePrivilege";
 import { formatKobo } from "@/lib/currency.helpers";
+import { getErrorMessage } from "@/lib/error.helpers";
 import { SaleStatusBadge } from "./sale-columns";
 
 const channelLabels = {
@@ -92,7 +93,7 @@ export function SaleDetailSheet({
       toast.success("Sale voided");
     } catch (error) {
       toast.error("Could not void sale", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error)
       });
     }
   };
@@ -103,7 +104,7 @@ export function SaleDetailSheet({
       toast.success("Payment reversed");
     } catch (error) {
       toast.error("Could not reverse payment", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error)
       });
     }
   };
@@ -115,7 +116,7 @@ export function SaleDetailSheet({
       toast.success("Balance written off");
     } catch (error) {
       toast.error("Could not write off balance", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error)
       });
     }
   };
@@ -134,7 +135,7 @@ export function SaleDetailSheet({
       toast.success("Customer updated");
     } catch (error) {
       toast.error("Could not change customer", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error)
       });
     }
   };
@@ -187,13 +188,13 @@ export function SaleDetailSheet({
                   <DataList.Item label="Due date">
                     {detail.sale.dueDate
                       ? new Date(detail.sale.dueDate).toLocaleDateString(
-                          "en-NG",
-                          {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          },
-                        )
+                        "en-NG",
+                        {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        },
+                      )
                       : "—"}
                   </DataList.Item>
 
@@ -270,8 +271,8 @@ export function SaleDetailSheet({
                       Change customer
                     </Button>
                     {!detail.sale.voided &&
-                    canManage &&
-                    detail.outstandingKobo > 0 ? (
+                      canManage &&
+                      detail.outstandingKobo > 0 ? (
                       <ConfirmAction
                         title={`Write off ${formatKobo(detail.outstandingKobo)}?`}
                         description="That money stops counting as owed."

@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation, query } from "./_generated/server";
 import { resolveUnit } from "./productUnits";
@@ -28,7 +28,9 @@ type ResolvedLine = LineInput & {
 function ensureKobo(label: string, value: number | undefined) {
   if (value === undefined) return;
   if (!Number.isInteger(value) || value < 0) {
-    throw new Error(`${label} must be a whole number of kobo, 0 or more.`);
+    throw new ConvexError(
+      `${label} must be a whole number of kobo, 0 or more.`,
+    );
   }
 }
 
@@ -36,18 +38,18 @@ function ensureOccurredAt(value: string | undefined) {
   if (value === undefined) return new Date().toISOString();
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    throw new Error("Occurred at must be a valid date.");
+    throw new ConvexError("Occurred at must be a valid date.");
   }
   return date.toISOString();
 }
 
 function ensureLines(lines: LineInput[]) {
   if (lines.length === 0) {
-    throw new Error("A purchase needs at least one line.");
+    throw new ConvexError("A purchase needs at least one line.");
   }
   for (const line of lines) {
     if (!Number.isFinite(line.quantity) || line.quantity <= 0) {
-      throw new Error("Every line quantity must be more than zero.");
+      throw new ConvexError("Every line quantity must be more than zero.");
     }
     ensureKobo("A line cost", line.unitCostKobo);
   }
@@ -59,9 +61,9 @@ async function loadSupplierId(
 ) {
   if (!supplierId) return undefined;
   const supplier = await ctx.db.get(supplierId);
-  if (!supplier) throw new Error("Supplier not found.");
+  if (!supplier) throw new ConvexError("Supplier not found.");
   if (!supplier.active) {
-    throw new Error(
+    throw new ConvexError(
       `"${supplier.name}" is archived and cannot take purchases.`,
     );
   }
@@ -109,9 +111,11 @@ export const create = mutation({
 
     for (const line of args.lines) {
       const product = await ctx.db.get(line.productId);
-      if (!product) throw new Error("Product not found.");
+      if (!product) throw new ConvexError("Product not found.");
       if (!product.active) {
-        throw new Error(`"${product.name}" is archived and cannot be bought.`);
+        throw new ConvexError(
+          `"${product.name}" is archived and cannot be bought.`,
+        );
       }
       const { unitFactor } = await resolveUnit(ctx, product, line.unitId);
       const quantityInBase = line.quantity * unitFactor;
@@ -198,8 +202,9 @@ export const voidPurchase = mutation({
   },
   handler: async (ctx, args) => {
     const purchase = await ctx.db.get(args.purchaseId);
-    if (!purchase) throw new Error("Purchase not found.");
-    if (purchase.voided) throw new Error("This purchase is already voided.");
+    if (!purchase) throw new ConvexError("Purchase not found.");
+    if (purchase.voided)
+      throw new ConvexError("This purchase is already voided.");
 
     const lines = await ctx.db
       .query("purchaseLines")

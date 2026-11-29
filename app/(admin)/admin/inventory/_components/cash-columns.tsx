@@ -10,6 +10,7 @@ import { ConfirmAction } from "@/components/ui/confirm-action";
 import { api } from "@/convex/_generated/api";
 import type { CashWithdrawalRow } from "@/convex/inventory";
 import { formatKoboPlain } from "@/lib/currency.helpers";
+import { getErrorMessage } from "@/lib/error.helpers";
 
 type RevertWithdrawalCellProps = {
   withdrawalId: string;
@@ -29,7 +30,7 @@ function RevertWithdrawalCell({
       toast.success("Withdrawal reversed");
     } catch (error) {
       toast.error("Could not reverse withdrawal", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error)
       });
     }
   };
@@ -117,9 +118,8 @@ export function cashColumns(): ColumnDef<CashWithdrawalRow>[] {
         const isReversal = row.original.kind === "reversal";
         return (
           <span
-            className={`block whitespace-nowrap text-right tabular-nums ${
-              isReversal ? "text-muted-foreground" : undefined
-            }`}
+            className={`block whitespace-nowrap text-right tabular-nums ${isReversal ? "text-muted-foreground" : undefined
+              }`}
           >
             {isReversal ? "−" : ""}
             {formatKoboPlain(row.original.amountKobo)}

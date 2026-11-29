@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/components/inventory/_generated/dataModel";
+import { getErrorMessage } from "@/lib/error.helpers";
 
 type Supplier = Doc<"suppliers">;
 
@@ -37,12 +38,12 @@ export function SupplierFormDialog({
 
   const initialFormData: SupplierFormValues | undefined = supplier
     ? {
-        ...supplierFormDefaultState,
-        name: supplier.name,
-        phone: supplier.phone ?? "",
-        contactName: supplier.contactName ?? "",
-        notes: supplier.notes ?? "",
-      }
+      ...supplierFormDefaultState,
+      name: supplier.name,
+      phone: supplier.phone ?? "",
+      contactName: supplier.contactName ?? "",
+      notes: supplier.notes ?? "",
+    }
     : undefined;
 
   const handleSubmit = async (values: SupplierFormValues) => {
@@ -58,7 +59,7 @@ export function SupplierFormDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not save supplier", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error)
       });
     }
   };
