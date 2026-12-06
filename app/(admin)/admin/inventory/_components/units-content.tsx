@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/components/inventory/_generated/dataModel";
 import { track } from "@/lib/analytics";
+import { getErrorMessage } from "@/lib/error.helpers";
 import { statusFilterOptions } from "./product-columns";
 import { createUnitColumns, type UnitRow } from "./unit-columns";
 
@@ -61,7 +62,7 @@ export function UnitsContent() {
         toast.success("Unit archived");
       } catch (error) {
         toast.error("Could not archive unit", {
-          description: error instanceof Error ? error.message : "Unknown error",
+          description: getErrorMessage(error),
         });
       }
     },

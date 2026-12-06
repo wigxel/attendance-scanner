@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
@@ -10,7 +10,7 @@ export function normalise(value: string) {
 
 function ensureName(name: string) {
   const trimmed = name.trim();
-  if (!trimmed) throw new Error("Unit name is required.");
+  if (!trimmed) throw new ConvexError("Unit name is required.");
   return trimmed;
 }
 
@@ -24,7 +24,8 @@ async function ensureNoDuplicateName(
     (other) =>
       other._id !== ignoreId && normalise(other.name) === normalise(name),
   );
-  if (duplicate) throw new Error(`A unit named "${name}" already exists.`);
+  if (duplicate)
+    throw new ConvexError(`A unit named "${name}" already exists.`);
 }
 
 export const list = query({
@@ -64,7 +65,7 @@ export const rename = mutation({
   },
   handler: async (ctx, { unitId, name, abbreviation }) => {
     const unit = await ctx.db.get(unitId);
-    if (!unit) throw new Error("Unit not found.");
+    if (!unit) throw new ConvexError("Unit not found.");
 
     const trimmed = ensureName(name);
     await ensureNoDuplicateName(ctx, trimmed, unitId);
@@ -80,7 +81,7 @@ export const archive = mutation({
   args: { unitId: v.id("units") },
   handler: async (ctx, { unitId }) => {
     const unit = await ctx.db.get(unitId);
-    if (!unit) throw new Error("Unit not found.");
+    if (!unit) throw new ConvexError("Unit not found.");
 
     const usedByActiveProduct = await ctx.db
       .query("products")
@@ -89,7 +90,7 @@ export const archive = mutation({
       .first();
 
     if (usedByActiveProduct) {
-      throw new Error(
+      throw new ConvexError(
         `"${unit.name}" is the base unit of an active product and cannot be archived.`,
       );
     }

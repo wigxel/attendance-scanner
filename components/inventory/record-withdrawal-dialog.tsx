@@ -29,6 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import { useTrackOpen } from "@/hooks/useTrackOpen";
 import { track } from "@/lib/analytics";
+import { getErrorMessage } from "@/lib/error.helpers";
 
 /** Today as YYYY-MM-DD in the shop's own timezone. */
 function todayInputValue() {
@@ -123,7 +124,7 @@ export function RecordWithdrawalDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not record withdrawal", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error),
       });
     }
   };

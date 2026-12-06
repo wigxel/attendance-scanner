@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import {
   type MutationCtx,
@@ -11,19 +11,21 @@ import { normalise } from "./units";
 function ensureKobo(label: string, value: number | undefined) {
   if (value === undefined) return;
   if (!Number.isInteger(value) || value < 0) {
-    throw new Error(`${label} must be a whole number of kobo, 0 or more.`);
+    throw new ConvexError(
+      `${label} must be a whole number of kobo, 0 or more.`,
+    );
   }
 }
 
 function ensureName(name: string) {
   const trimmed = name.trim();
-  if (!trimmed) throw new Error("Product name is required.");
+  if (!trimmed) throw new ConvexError("Product name is required.");
   return trimmed;
 }
 
 function ensureReorderLevel(value: number) {
   if (!Number.isInteger(value) || value < 0) {
-    throw new Error("Reorder level must be a whole number, 0 or more.");
+    throw new ConvexError("Reorder level must be a whole number, 0 or more.");
   }
 }
 
@@ -47,10 +49,12 @@ async function ensureUnique(ctx: QueryCtx | MutationCtx, args: UniqueCheck) {
   for (const product of products) {
     if (product._id === args.ignoreId) continue;
     if (normalise(product.name) === name) {
-      throw new Error(`A product named "${args.name.trim()}" already exists.`);
+      throw new ConvexError(
+        `A product named "${args.name.trim()}" already exists.`,
+      );
     }
     if (sku && product.sku && normalise(product.sku) === sku) {
-      throw new Error(
+      throw new ConvexError(
         `A product with SKU "${args.sku?.trim()}" already exists.`,
       );
     }
@@ -92,7 +96,7 @@ export const create = mutation({
   handler: async (ctx, args) => {
     const name = ensureName(args.name);
     const unit = await ctx.db.get(args.baseUnitId);
-    if (!unit) throw new Error("Base unit is required.");
+    if (!unit) throw new ConvexError("Base unit is required.");
 
     const reorderLevel = args.reorderLevel ?? 4;
     const costPriceKobo = args.costPriceKobo ?? 0;
@@ -132,11 +136,11 @@ export const update = mutation({
   },
   handler: async (ctx, args) => {
     const product = await ctx.db.get(args.productId);
-    if (!product) throw new Error("Product not found.");
+    if (!product) throw new ConvexError("Product not found.");
 
     const name = ensureName(args.name);
     const unit = await ctx.db.get(args.baseUnitId);
-    if (!unit) throw new Error("Base unit is required.");
+    if (!unit) throw new ConvexError("Base unit is required.");
     ensureReorderLevel(args.reorderLevel);
     ensureKobo("Cost price", args.costPriceKobo);
     ensureKobo("Sell price", args.sellPriceKobo);
@@ -164,7 +168,7 @@ export const archive = mutation({
   args: { callerId: v.string(), productId: v.id("products") },
   handler: async (ctx, { callerId, productId }) => {
     const product = await ctx.db.get(productId);
-    if (!product) throw new Error("Product not found.");
+    if (!product) throw new ConvexError("Product not found.");
 
     await ctx.db.patch(productId, {
       active: false,
@@ -178,7 +182,7 @@ export const restore = mutation({
   args: { callerId: v.string(), productId: v.id("products") },
   handler: async (ctx, { callerId, productId }) => {
     const product = await ctx.db.get(productId);
-    if (!product) throw new Error("Product not found.");
+    if (!product) throw new ConvexError("Product not found.");
 
     await ctx.db.patch(productId, {
       active: true,
