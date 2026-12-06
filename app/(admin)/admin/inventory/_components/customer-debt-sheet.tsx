@@ -70,17 +70,6 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
   const handleReverse = async (paymentId: string) => {
     try {
       await reverseSalePayment({ paymentId });
-      toast.success("Payment reversed");
-    } catch (error) {
-      toast.error("Could not reverse payment", {
-        description: getErrorMessage(error),
-      });
-    }
-  };
-
-  const handleReverse = async (paymentId: string) => {
-    try {
-      await reverseSalePayment({ paymentId });
       track("inventory_sale_payment_reversed", {
         payment_id: paymentId,
         customer_id: customerId || undefined,
@@ -88,7 +77,7 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
       toast.success("Payment reversed");
     } catch (error) {
       toast.error("Could not reverse payment", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error),
       });
     }
   };
