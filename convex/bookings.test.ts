@@ -2717,7 +2717,9 @@ describe("bookings.getUserActiveBookings", () => {
 describe("bookings.getUserActiveBookings (active)", () => {
   it("returns normalized booking when user has an active confirmed booking", async () => {
     const t = convexTest(schema, modules);
-    const date = new Date(2026, 0, 20).getTime();
+    // Date.UTC so the epoch is identical on any CI/local timezone; a local
+    // midnight would shift the inline snapshot by the runner's UTC offset.
+    const date = Date.UTC(2026, 0, 20);
 
     await t.run(async (ctx) => {
       await ctx.db.insert("bookings", {
@@ -2746,7 +2748,7 @@ describe("bookings.getUserActiveBookings (active)", () => {
         "_id": "000000000000000000010000bookings",
         "_v": "booking_v1",
         "amount": 10000,
-        "createdAt": 1768863600000,
+        "createdAt": 1768867200000,
         "duration": 30,
         "durationType": "month",
         "endDate": "2024-02-03",
@@ -2754,7 +2756,7 @@ describe("bookings.getUserActiveBookings (active)", () => {
         "seatIds": [],
         "startDate": "2024-01-04",
         "status": "confirmed",
-        "updatedAt": 1768863600000,
+        "updatedAt": 1768867200000,
         "userId": "user-active",
       }
     `);
