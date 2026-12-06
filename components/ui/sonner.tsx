@@ -9,6 +9,7 @@ const Toaster = ({ ...restProps }: ToasterProps) => {
   // theme must not reach the first (hydration) render — it changes
   // data-sonner-theme and causes a server/client mismatch (React error #418).
   const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- required for SSR hydration, see comment above
   useEffect(() => setMounted(true), []);
   const { theme = "system" } = useTheme();
 
