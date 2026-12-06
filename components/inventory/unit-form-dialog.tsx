@@ -14,6 +14,7 @@ import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/components/inventory/_generated/dataModel";
 import { useTrackOpen } from "@/hooks/useTrackOpen";
 import { track } from "@/lib/analytics";
+import { getErrorMessage } from "@/lib/error.helpers";
 
 type Unit = Doc<"units">;
 
@@ -59,7 +60,7 @@ export function UnitFormDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not save unit", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error),
       });
     }
   };

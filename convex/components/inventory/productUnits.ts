@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, type QueryCtx, query } from "./_generated/server";
 
@@ -26,7 +26,7 @@ export async function resolveUnit(
     return { unitId, unitFactor: 1 };
   }
 
-  throw new Error(`That unit is not set up for "${product.name}".`);
+  throw new ConvexError(`That unit is not set up for "${product.name}".`);
 }
 
 export const list = query({
@@ -51,16 +51,16 @@ export const upsert = mutation({
   },
   handler: async (ctx, { productId, unitId, factorToBase }) => {
     const product = await ctx.db.get(productId);
-    if (!product) throw new Error("Product not found.");
-    if (!(await ctx.db.get(unitId))) throw new Error("Unit not found.");
+    if (!product) throw new ConvexError("Product not found.");
+    if (!(await ctx.db.get(unitId))) throw new ConvexError("Unit not found.");
 
     if (unitId === product.baseUnitId) {
-      throw new Error(
+      throw new ConvexError(
         "The base unit is already on the product; add an alternate unit instead.",
       );
     }
     if (!Number.isFinite(factorToBase) || factorToBase <= 0) {
-      throw new Error("The unit factor must be more than zero.");
+      throw new ConvexError("The unit factor must be more than zero.");
     }
 
     const existing = await ctx.db
