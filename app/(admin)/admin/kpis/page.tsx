@@ -144,7 +144,7 @@ export default function KpisPage() {
 
   if (kpis === undefined) {
     return (
-      <div className="w-full p-6 md:p-8 flex flex-col gap-8">
+      <div className="w-full py-6 md:py-8 flex flex-col gap-8">
         <div>
           <Skeleton className="h-9 w-24" />
           <Skeleton className="mt-2 h-4 w-64" />

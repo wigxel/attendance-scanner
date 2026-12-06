@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
 import { useTrackOpen } from "@/hooks/useTrackOpen";
 import { track } from "@/lib/analytics";
+import { getErrorMessage } from "@/lib/error.helpers";
 import type { StockRow } from "./stock-columns";
 
 type BulkAdjustmentDialogProps = {
@@ -85,7 +86,7 @@ export function BulkAdjustmentDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not save bulk adjustment", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error),
       });
     } finally {
       setIsSaving(false);

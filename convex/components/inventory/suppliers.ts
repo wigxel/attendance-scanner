@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
@@ -6,7 +6,7 @@ import { normalise } from "./units";
 
 function ensureName(name: string) {
   const trimmed = name.trim();
-  if (!trimmed) throw new Error("Supplier name is required.");
+  if (!trimmed) throw new ConvexError("Supplier name is required.");
   return trimmed;
 }
 
@@ -24,7 +24,8 @@ async function ensureNoDuplicateName(
     (other) =>
       other._id !== ignoreId && normalise(other.name) === normalise(name),
   );
-  if (duplicate) throw new Error(`A supplier named "${name}" already exists.`);
+  if (duplicate)
+    throw new ConvexError(`A supplier named "${name}" already exists.`);
 }
 
 export const list = query({
@@ -81,7 +82,7 @@ export const update = mutation({
   },
   handler: async (ctx, args) => {
     const supplier = await ctx.db.get(args.supplierId);
-    if (!supplier) throw new Error("Supplier not found.");
+    if (!supplier) throw new ConvexError("Supplier not found.");
 
     const name = ensureName(args.name);
     await ensureNoDuplicateName(ctx, name, args.supplierId);
@@ -99,7 +100,7 @@ export const archive = mutation({
   args: { supplierId: v.id("suppliers") },
   handler: async (ctx, { supplierId }) => {
     const supplier = await ctx.db.get(supplierId);
-    if (!supplier) throw new Error("Supplier not found.");
+    if (!supplier) throw new ConvexError("Supplier not found.");
     await ctx.db.patch(supplierId, { active: false });
   },
 });
