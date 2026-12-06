@@ -18,6 +18,7 @@ export function ThemeSelect() {
   // stored theme must not reach the first (hydration) render — it causes a
   // server/client mismatch (React error #418). See next-themes docs.
   const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- required for SSR hydration, see comment above
   useEffect(() => setMounted(true), []);
 
   return (
