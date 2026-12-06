@@ -60,7 +60,7 @@ export function SuppliersContent() {
         toast.success("Supplier archived");
       } catch (error) {
         toast.error("Could not archive supplier", {
-          description: getErrorMessage(error)
+          description: getErrorMessage(error),
         });
       }
     },

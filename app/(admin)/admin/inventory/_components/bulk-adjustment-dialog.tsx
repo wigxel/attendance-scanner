@@ -86,7 +86,7 @@ export function BulkAdjustmentDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not save bulk adjustment", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     } finally {
       setIsSaving(false);

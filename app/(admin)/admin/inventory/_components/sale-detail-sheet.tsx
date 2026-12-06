@@ -99,7 +99,7 @@ export function SaleDetailSheet({
       toast.success("Sale voided");
     } catch (error) {
       toast.error("Could not void sale", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };
@@ -114,7 +114,7 @@ export function SaleDetailSheet({
       toast.success("Payment reversed");
     } catch (error) {
       toast.error("Could not reverse payment", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };
@@ -130,7 +130,7 @@ export function SaleDetailSheet({
       toast.success("Balance written off");
     } catch (error) {
       toast.error("Could not write off balance", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };
@@ -153,7 +153,7 @@ export function SaleDetailSheet({
       toast.success("Customer updated");
     } catch (error) {
       toast.error("Could not change customer", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };

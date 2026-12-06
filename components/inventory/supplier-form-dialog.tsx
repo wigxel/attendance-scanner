@@ -43,12 +43,12 @@ export function SupplierFormDialog({
 
   const initialFormData: SupplierFormValues | undefined = supplier
     ? {
-      ...supplierFormDefaultState,
-      name: supplier.name,
-      phone: supplier.phone ?? "",
-      contactName: supplier.contactName ?? "",
-      notes: supplier.notes ?? "",
-    }
+        ...supplierFormDefaultState,
+        name: supplier.name,
+        phone: supplier.phone ?? "",
+        contactName: supplier.contactName ?? "",
+        notes: supplier.notes ?? "",
+      }
     : undefined;
 
   const handleSubmit = async (values: SupplierFormValues) => {
@@ -66,7 +66,7 @@ export function SupplierFormDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not save supplier", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };

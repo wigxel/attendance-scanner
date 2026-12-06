@@ -60,7 +60,7 @@ export function UnitFormDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not save unit", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };

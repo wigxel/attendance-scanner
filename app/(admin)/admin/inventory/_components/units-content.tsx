@@ -62,7 +62,7 @@ export function UnitsContent() {
         toast.success("Unit archived");
       } catch (error) {
         toast.error("Could not archive unit", {
-          description: getErrorMessage(error)
+          description: getErrorMessage(error),
         });
       }
     },

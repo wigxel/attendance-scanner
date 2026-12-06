@@ -190,7 +190,7 @@ export function PurchaseForm() {
       router.push(PURCHASES_PATH);
     } catch (error) {
       toast.error("Could not record purchase", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };

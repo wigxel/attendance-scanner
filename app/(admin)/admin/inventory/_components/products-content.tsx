@@ -73,7 +73,7 @@ export function ProductsContent() {
         toast.success("Product archived");
       } catch (error) {
         toast.error("Could not archive product", {
-          description: getErrorMessage(error)
+          description: getErrorMessage(error),
         });
       }
     },
@@ -88,7 +88,7 @@ export function ProductsContent() {
         toast.success("Product restored");
       } catch (error) {
         toast.error("Could not restore product", {
-          description: getErrorMessage(error)
+          description: getErrorMessage(error),
         });
       }
     },
@@ -125,10 +125,10 @@ export function ProductsContent() {
 
   const movementDialogTarget = movementTarget
     ? {
-      productId: movementTarget._id,
-      name: movementTarget.name,
-      baseUnitName: movementTarget.baseUnitName,
-    }
+        productId: movementTarget._id,
+        name: movementTarget.name,
+        baseUnitName: movementTarget.baseUnitName,
+      }
     : null;
 
   return (

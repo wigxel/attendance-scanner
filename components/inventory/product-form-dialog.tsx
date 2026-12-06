@@ -65,14 +65,14 @@ export function ProductFormDialog({
 
   const initialFormData: ProductFormValues | undefined = product
     ? {
-      ...productFormDefaultState,
-      name: product.name,
-      sku: product.sku ?? "",
-      baseUnitId: product.baseUnitId,
-      reorderLevel: product.reorderLevel,
-      costPriceNaira: String(product.costPriceKobo / 100),
-      sellPriceNaira: toNaira(product.sellPriceKobo),
-    }
+        ...productFormDefaultState,
+        name: product.name,
+        sku: product.sku ?? "",
+        baseUnitId: product.baseUnitId,
+        reorderLevel: product.reorderLevel,
+        costPriceNaira: String(product.costPriceKobo / 100),
+        sellPriceNaira: toNaira(product.sellPriceKobo),
+      }
     : undefined;
 
   const handleSubmit = async (values: ProductFormValues) => {
@@ -110,7 +110,7 @@ export function ProductFormDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not save product", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };

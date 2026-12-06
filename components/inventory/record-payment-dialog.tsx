@@ -63,7 +63,7 @@ export function RecordPaymentDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not record payment", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };

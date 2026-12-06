@@ -47,7 +47,9 @@ type ResolvedLine = LineInput & {
 function ensureKobo(label: string, value: number | undefined) {
   if (value === undefined) return;
   if (!Number.isInteger(value) || value < 0) {
-    throw new ConvexError(`${label} must be a whole number of kobo, 0 or more.`);
+    throw new ConvexError(
+      `${label} must be a whole number of kobo, 0 or more.`,
+    );
   }
 }
 
@@ -87,7 +89,9 @@ async function resolveSaleLines(
     const product = await ctx.db.get(line.productId);
     if (!product) throw new ConvexError("Product not found.");
     if (!product.active) {
-      throw new ConvexError(`"${product.name}" is archived and cannot be sold.`);
+      throw new ConvexError(
+        `"${product.name}" is archived and cannot be sold.`,
+      );
     }
     const { unitFactor } = await resolveUnit(ctx, product, line.unitId);
 
@@ -220,7 +224,9 @@ export const voidSale = mutation({
     if (sale.voided) throw new ConvexError("This sale is already voided.");
 
     if (await hasMoneyRecorded(ctx, args.saleId)) {
-      throw new ConvexError("This sale has money against it and cannot be voided.");
+      throw new ConvexError(
+        "This sale has money against it and cannot be voided.",
+      );
     }
 
     const lines = await ctx.db

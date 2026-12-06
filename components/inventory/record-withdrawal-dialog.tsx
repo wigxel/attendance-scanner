@@ -124,7 +124,7 @@ export function RecordWithdrawalDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not record withdrawal", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };

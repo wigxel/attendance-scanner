@@ -62,7 +62,7 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
       toast.success("Balance written off");
     } catch (error) {
       toast.error("Could not write off balance", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };
@@ -73,7 +73,7 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
       toast.success("Payment reversed");
     } catch (error) {
       toast.error("Could not reverse payment", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };

@@ -62,7 +62,7 @@ export function MovementFormDialog({
       onOpenChange(false);
     } catch (error) {
       toast.error("Could not record stock change", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };

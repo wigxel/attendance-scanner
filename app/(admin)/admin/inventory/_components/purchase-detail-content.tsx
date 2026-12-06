@@ -61,7 +61,7 @@ export function PurchaseDetailContent({
       toast.success("Purchase voided");
     } catch (error) {
       toast.error("Could not void purchase", {
-        description: getErrorMessage(error)
+        description: getErrorMessage(error),
       });
     }
   };
