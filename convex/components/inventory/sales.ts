@@ -354,6 +354,38 @@ function salesQuery(
     : query.filter((q) => q.eq(q.field("channel"), channel));
 }
 
+/** Customers the shop sold to most recently, newest first. Walk-ins and
+ * voided sales are skipped so a mistake does not keep anyone at the top. */
+export const recentCustomerIds = query({
+  args: { limit: v.number() },
+  handler: async (ctx, { limit }) => {
+    const customerIds: string[] = [];
+    let cursor: string | null = null;
+
+    while (customerIds.length < limit) {
+      const page = await ctx.db
+        .query("sales")
+        .withIndex("by_occurredAt")
+        .order("desc")
+        .paginate({ numItems: 50, cursor });
+
+      for (const sale of page.page) {
+        const customerId = sale.customerId;
+        if (sale.voided || !customerId) continue;
+        if (customerIds.includes(customerId)) continue;
+
+        customerIds.push(customerId);
+        if (customerIds.length === limit) break;
+      }
+
+      if (page.isDone) break;
+      cursor = page.continueCursor;
+    }
+
+    return customerIds;
+  },
+});
+
 export const list = query({
   args: {
     start: v.optional(v.string()),

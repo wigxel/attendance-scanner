@@ -323,6 +323,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         any,
         Name
       >;
+      recentCustomerIds: FunctionReference<
+        "query",
+        "internal",
+        { limit: number },
+        any,
+        Name
+      >;
       recordPayment: FunctionReference<
         "mutation",
         "internal",

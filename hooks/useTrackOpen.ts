@@ -12,6 +12,8 @@ export function useTrackOpen(
   open: boolean,
   props?: Record<string, unknown>,
 ): void {
+  // Written in the effect, never during render. Re-running on each fresh
+  // props object is harmless: only the open-transition guard above tracks.
   const wasOpen = useRef(false);
 
   useEffect(() => {
