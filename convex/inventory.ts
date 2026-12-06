@@ -1684,6 +1684,46 @@ export const customerBalance = query({
   },
 });
 
+export type RecentSaleCustomer = {
+  customerId: string;
+  firstName: string;
+  lastName: string;
+};
+
+/** The few customers the till sold to last, so the common sale is one tap. */
+export const recentSaleCustomers = query({
+  args: {},
+  handler: async (ctx): Promise<RecentSaleCustomer[]> => {
+    await requireAny(ctx, SELL_OR_MANAGE);
+
+    const customerIds = (await ctx.runQuery(
+      components.inventory.sales.recentCustomerIds,
+      { limit: 5 },
+    )) as string[];
+
+    const profiles = await Promise.all(
+      customerIds.map((customerId) =>
+        ctx.db
+          .query("profile")
+          .withIndex("by_user_id", (q) => q.eq("id", customerId))
+          .first(),
+      ),
+    );
+
+    return profiles.flatMap((profile) =>
+      profile
+        ? [
+            {
+              customerId: profile.id,
+              firstName: profile.firstName,
+              lastName: profile.lastName,
+            },
+          ]
+        : [],
+    );
+  },
+});
+
 // ---------------------------------------------------------------------------
 // Metrics
 // ---------------------------------------------------------------------------

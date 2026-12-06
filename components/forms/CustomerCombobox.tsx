@@ -22,6 +22,13 @@ import {
 import { api } from "@/convex/_generated/api";
 import { cn } from "@/lib/utils";
 
+export type CustomerOption = {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email?: string;
+};
+
 interface CustomerComboboxProps {
   value: string;
   onChange: (userId: string) => void;
@@ -29,6 +36,11 @@ interface CustomerComboboxProps {
   readOnly?: boolean;
   /** Show the customer's email beside their name in the list. */
   showEmail?: boolean;
+  /**
+   * Open on these customers instead of the whole directory; the full list
+   * appears once the user types a search.
+   */
+  recentCustomers?: CustomerOption[];
 }
 
 export function CustomerCombobox({
@@ -37,6 +49,7 @@ export function CustomerCombobox({
   disabled = false,
   readOnly = false,
   showEmail = true,
+  recentCustomers,
 }: CustomerComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -46,18 +59,29 @@ export function CustomerCombobox({
     value ? { userId: value } : "skip",
   );
 
-  const customers = useQuery(api.myFunctions.getAllUsers, {
-    paginationOpts: { numItems: 100, cursor: null },
-    search: search || undefined,
-  });
+  const searching = search.trim().length > 0;
+  const showingRecent = recentCustomers !== undefined && !searching;
+  const customers = useQuery(
+    api.myFunctions.getAllUsers,
+    showingRecent
+      ? "skip"
+      : {
+          paginationOpts: { numItems: 100, cursor: null },
+          search: search || undefined,
+        },
+  );
+
+  const visibleCustomers = showingRecent
+    ? (recentCustomers ?? [])
+    : customers?.page;
 
   const selectedName = React.useMemo(() => {
     if (preselectedUser) {
       return `${preselectedUser.firstName ?? ""} ${preselectedUser.lastName ?? ""}`.trim();
     }
     if (value && customers?.page) {
-      const c = customers.page.find((u) => u.userId === value);
-      if (c) return `${c.firstName} ${c.lastName}`;
+      const match = customers.page.find((u) => u.userId === value);
+      if (match) return `${match.firstName} ${match.lastName}`;
     }
     return null;
   }, [preselectedUser, value, customers]);
@@ -114,7 +138,9 @@ export function CustomerCombobox({
             />
             <CommandList>
               <CommandEmpty>
-                {customers === undefined ? (
+                {showingRecent ? (
+                  "No recent customers. Search to find one."
+                ) : customers === undefined ? (
                   <span className="flex items-center justify-center gap-2">
                     <AppSpinner />
                     Loading...
@@ -123,8 +149,8 @@ export function CustomerCombobox({
                   "No customer found."
                 )}
               </CommandEmpty>
-              <CommandGroup>
-                {customers?.page?.map((customer) => (
+              <CommandGroup heading={showingRecent ? "Recent" : undefined}>
+                {visibleCustomers?.map((customer) => (
                   <CommandItem
                     key={customer.userId}
                     value={customer.userId}

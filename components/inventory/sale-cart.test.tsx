@@ -52,8 +52,8 @@ vi.mock("convex/react", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn() } }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
-vi.mock("@/components/forms/CustomerCombobox", () => ({
-  CustomerCombobox: (props: Record<string, unknown>) => {
+vi.mock("./recent-customer-combobox", () => ({
+  RecentCustomerCombobox: (props: Record<string, unknown>) => {
     combobox(props);
     return null;
   },

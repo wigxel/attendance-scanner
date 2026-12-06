@@ -4,7 +4,6 @@ import { useMutation, useQuery } from "convex/react";
 import { ShoppingCart, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CustomerCombobox } from "@/components/forms/CustomerCombobox";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
@@ -21,6 +20,7 @@ import {
 } from "@/lib/currency.helpers";
 import { getErrorMessage } from "@/lib/error.helpers";
 import { cn } from "@/lib/utils";
+import { RecentCustomerCombobox } from "./recent-customer-combobox";
 import { useSaleCart } from "./sale-cart-store";
 
 type SaleChannel = "cash" | "pos" | "transfer" | "credit" | "free";
@@ -273,11 +273,7 @@ export function SaleCart({ products }: SaleCartProps) {
               </Button>
             ) : null}
           </div>
-          <CustomerCombobox
-            value={customerId}
-            onChange={setCustomerId}
-            showEmail={false}
-          />
+          <RecentCustomerCombobox value={customerId} onChange={setCustomerId} />
           {balance ? (
             <p className="text-xs text-muted-foreground">
               Owes {currencyFormatter.format(balance / 100)} already.
