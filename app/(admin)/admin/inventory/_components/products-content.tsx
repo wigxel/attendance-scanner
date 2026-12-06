@@ -18,8 +18,8 @@ import { createConfirmAction } from "@/components/ui/confirm-action";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/components/inventory/_generated/dataModel";
-import { getErrorMessage } from "@/lib/error.helpers";
 import { track } from "@/lib/analytics";
+import { getErrorMessage } from "@/lib/error.helpers";
 import {
   createProductColumns,
   type ProductRow,

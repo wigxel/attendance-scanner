@@ -16,9 +16,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { api } from "@/convex/_generated/api";
-import { getErrorMessage } from "@/lib/error.helpers";
 import { useTrackOpen } from "@/hooks/useTrackOpen";
 import { track } from "@/lib/analytics";
+import { getErrorMessage } from "@/lib/error.helpers";
 
 type RecordPaymentDialogProps = {
   open: boolean;

@@ -27,9 +27,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/convex/_generated/api";
-import { getErrorMessage } from "@/lib/error.helpers";
 import { useTrackOpen } from "@/hooks/useTrackOpen";
 import { track } from "@/lib/analytics";
+import { getErrorMessage } from "@/lib/error.helpers";
 
 /** Today as YYYY-MM-DD in the shop's own timezone. */
 function todayInputValue() {

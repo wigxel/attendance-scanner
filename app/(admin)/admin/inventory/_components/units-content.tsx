@@ -17,8 +17,8 @@ import { createConfirmAction } from "@/components/ui/confirm-action";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/components/inventory/_generated/dataModel";
-import { getErrorMessage } from "@/lib/error.helpers";
 import { track } from "@/lib/analytics";
+import { getErrorMessage } from "@/lib/error.helpers";
 import { statusFilterOptions } from "./product-columns";
 import { createUnitColumns, type UnitRow } from "./unit-columns";
 
