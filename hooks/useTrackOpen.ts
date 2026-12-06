@@ -12,16 +12,14 @@ export function useTrackOpen(
   open: boolean,
   props?: Record<string, unknown>,
 ): void {
-  // Props go through a ref so a fresh object literal on every render cannot
-  // rerun the effect; the open-transition guard below decides when it fires.
-  const latestProps = useRef(props);
-  latestProps.current = props;
+  // Written in the effect, never during render. Re-running on each fresh
+  // props object is harmless: only the open-transition guard above tracks.
   const wasOpen = useRef(false);
 
   useEffect(() => {
     if (open && !wasOpen.current) {
-      track(event, latestProps.current);
+      track(event, props);
     }
     wasOpen.current = open;
-  }, [event, open]);
+  }, [event, open, props]);
 }
