@@ -157,7 +157,8 @@ const bookedSeats = defineTable({
   ),
 })
   .index("by_seat_and_status", ["seatId", "status"])
-  .index("by_status", ["status"]);
+  .index("by_status", ["status"])
+  .index("by_booking", ["bookingId"]);
 
 const tickets = defineTable({
   bookingId: v.id("bookings"),
