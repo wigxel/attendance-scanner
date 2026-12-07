@@ -1,0 +1,333 @@
+"use client";
+import { debounce } from "lodash-es";
+import Image from "next/image";
+import React from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { COURSE } from "@/lib/course-signups";
+import { cn } from "@/lib/utils";
+import { Fit } from "../creative/fit";
+
+const DAYS = [
+  {
+    day: "Day 1",
+    title: "Model the product",
+    points: [
+      "Blender interface and navigation",
+      "Block out the hand fan",
+      "Model it clean, ready for animation",
+      "Materials and shading basics",
+    ],
+  },
+  {
+    day: "Day 2",
+    title: "Animate the campaign",
+    points: [
+      "Lighting and camera for product shots",
+      "Animate the campaign animation",
+      "AI-assisted textures and concept frames",
+      "Render your finished campaign",
+    ],
+  },
+] as const;
+
+const WORK = [
+  {
+    src: "/images/course/fosa-fan-detail.jpg",
+    alt: "A 3D render of an orange FOSA handheld fan on a warm background",
+    caption: "FOSA hand fan — hero shot",
+  },
+  {
+    src: "/images/course/fosa-fan-pair.jpg",
+    alt: "Two 3D-rendered FOSA handheld fans in green, side by side",
+    caption: "Colour variants in one campaign",
+  },
+  {
+    src: "/images/course/learn-at-inspace.jpg",
+    alt: "People working on laptops during a session at InSpace HQ",
+    caption: "Learn in the room, or online",
+  },
+] as const;
+
+const LOGISTICS: { label: string; value: string; href?: string }[] = [
+  {
+    label: "Dates & time",
+    value: `${COURSE.dates}, ${COURSE.time}`,
+  },
+  {
+    label: "Venue",
+    value: `${COURSE.venue}`,
+    href: COURSE.mapUrl,
+  },
+  {
+    label: "Bring",
+    value:
+      "A laptop with Blender 4.x installed. Can\u2019t install it yourself? Say so on the form — we help on day one.",
+  },
+  {
+    label: "Rendering",
+    value:
+      "Render on your own machine, or take a turn on our fast render machine on site.",
+  },
+  {
+    label: "Deadline",
+    value: "Applications close 15 December, 11:59 pm.",
+  },
+];
+
+export function WorkSection() {
+  return (
+    <section id="work" className="scroll-mt-20 bg-background-lv1 py-20">
+      <div className="container mx-auto flex flex-col gap-10 px-4">
+        <h2 className="font-heading text-4xl font-black tracking-tight md:text-5xl">
+          The work you&apos;ll learn to make
+        </h2>
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+          {WORK.map((item) => (
+            <figure key={item.src} className="flex flex-col gap-2">
+              <div className="relative aspect-4/5 overflow-hidden rounded-xl bg-background">
+                <Image
+                  src={item.src}
+                  alt={item.alt}
+                  fill
+                  loading="lazy"
+                  className="object-cover"
+                />
+              </div>
+              <figcaption className="text-muted-foreground text-xs">
+                {item.caption}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+
+        <div className="grid md:grid-cols-3">
+          <div></div>
+          <div className="text-3xl md:text-4xl font-semibold col-span-2 text-muted-foreground">
+            <p>
+              Over two days, you&apos;ll go from opening Blender to presenting a
+              finished campaign animation, and you&apos;ll do it by building,
+              not watching. I&apos;ll work you through the hand fan live,
+              blocking out the model, shaping the scene, and bringing it to
+              life, while you build your own version in your own file, step by
+              step. By the end of day two, you&apos;ll have rendered it and have
+              a polished animation that&apos;s ready to post.
+              <br />
+              <br />
+              Never touched Blender? You&apos;re in the right place. The course
+              starts from zero, and if you can&apos;t install the software
+              yourself, we&apos;ll set you up on day one. In person at InSpace
+              HQ, you get hands-on help at your seat and a turn on our fast
+              render machine. Joining online, you follow the same two days from
+              wherever you are. Either way, you leave with real skills and a
+              finished piece you made yourself.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function CurriculumSection() {
+  return (
+    <section className="py-20">
+      <div className="container mx-auto flex flex-col gap-10 px-4">
+        <h2 className="font-heading max-w-[26ch] text-4xl font-black tracking-tight md:text-5xl">
+          Two days, one finished render
+        </h2>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {DAYS.map((day) => (
+            <Card key={day.day}>
+              <CardContent className="flex flex-col gap-4">
+                <div>
+                  <span className="text-muted-foreground text-xs font-medium tracking-widest uppercase">
+                    {day.day}
+                  </span>
+                  <h3 className="font-heading mt-1 text-2xl font-bold tracking-tight">
+                    {day.title}
+                  </h3>
+                </div>
+
+                <ul className="text-muted-foreground flex flex-col gap-2 text-sm">
+                  {day.points.map((point) => (
+                    <li key={point} className="flex gap-2">
+                      <span aria-hidden>—</span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+export function InstructorSection() {
+  const headingRef = React.useRef<HTMLSpanElement>(null);
+  const [fontSize, setFontSize] = React.useState("");
+
+  React.useLayoutEffect(() => {
+    const heading = headingRef.current;
+    if (!heading) return;
+
+    const syncFontSize = debounce(() => {
+      setFontSize(window.getComputedStyle(heading).fontSize);
+    }, 1000);
+
+    syncFontSize();
+
+    const observer = new MutationObserver(syncFontSize);
+
+    observer.observe(heading, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  const firstName = "Henry";
+  const lastName = "Ephraim";
+
+  return (
+    <section
+      className="bg-background-lv1 py-20"
+      style={{ "--heading-font-size": fontSize } as React.CSSProperties}
+    >
+      <div className="container mx-auto grid relative grid-cols-12 gap-12 px-4">
+        <div className="bg-muted/10 aspect-3/4 col-span-4 relative">
+          <Image
+            src={"/images/leaders/henry__.webp "}
+            fill
+            className="object-cover"
+            alt={""}
+          />
+        </div>
+
+        <div className="col-span-12 flex flex-col gap-4 md:col-span-8 justify-between relative">
+          <h2 className="font-heading text-4xl font-black tracking-tight md:text-6xl">
+            Meet Your Instructor
+          </h2>
+
+          <div className="flex flex-col gap-8">
+            <div className="mx-12 inset-x-0 absolute top-0">
+              <div className="font-heading font-bold invisible">
+                <Fit options={{ multiLine: false }}>
+                  <span ref={headingRef} className="tracking-tighter">
+                    {firstName}&nbsp;&nbsp;&nbsp;&nbsp;{lastName}
+                  </span>
+                </Fit>
+              </div>
+            </div>
+
+            <div className="flex gap-8 justify-start items-start *:shrink-0 *:basis-1/2 w-full">
+              <p className="font-heading will-change-[font-size] transition-default [font-size:var(--heading-font-size)] font-bold tracking-tighter">
+                <span className="tracking-tighter">{firstName}</span>
+              </p>
+
+              <div>
+                <div className="font-heading will-change-[font-size] transition-default [font-size:var(--heading-font-size)] shrink-0 font-bold tracking-tighter">
+                  <span className="tracking-tighter ml-[-0.1ch]">
+                    {lastName}
+                  </span>
+                </div>
+
+                <p className="text-muted-foreground text-lg max-w-[40ch] text-pretty">
+                  {firstName} is a 3D animator with 5+ years of professional
+                  experience in modeling and animation, including work at Glitch
+                  Studio and one other international studio. He specializes in
+                  character animation, visual storytelling, and body mechanics,
+                  working daily in Blender, Maya, and After Effects. You&apos;ll
+                  learn the same workflow he uses on professional projects.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function LogisticsSection() {
+  return (
+    <section className="py-20">
+      <div className="container mx-auto flex flex-col gap-10 px-4">
+        <h2 className="font-heading text-4xl font-black tracking-tight md:text-5xl">
+          The details
+        </h2>
+
+        <dl className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
+          {LOGISTICS.map((item) => (
+            <div key={item.label} className="flex flex-col gap-1">
+              <dt className="text-muted-foreground text-xs font-medium tracking-widest uppercase">
+                {item.label}
+              </dt>
+              <dd className="text-sm text-pretty">
+                {item.href ? (
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4"
+                  >
+                    {item.value}
+                  </a>
+                ) : (
+                  item.value
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <SeatCard
+            badge="Free"
+            title="In person"
+            seats={`${COURSE.physicalSeats} seats at InSpace HQ`}
+            note="Full two days in the room, with the render machine and hands-on help."
+          />
+          <SeatCard
+            badge={`₦${COURSE.virtualFeeNaira.toLocaleString("en-NG")}`}
+            title="Online"
+            seats={`${COURSE.virtualSeats} seats`}
+            note="Join the same two days remotely. We send the payment link on WhatsApp after your application is confirmed."
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type SeatCardProps = {
+  badge: string;
+  title: string;
+  seats: string;
+  note: string;
+};
+
+function SeatCard({ badge, title, seats, note }: SeatCardProps) {
+  return (
+    <Card className={cn("gap-0 py-6")}>
+      <CardContent className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <h3 className="font-heading text-2xl font-bold tracking-tight">
+            {title}
+          </h3>
+          <span className="bg-primary text-primary-foreground rounded-full px-3 py-1 text-xs font-semibold">
+            {badge}
+          </span>
+        </div>
+        <p className="text-sm font-medium">{seats}</p>
+        <p className="text-muted-foreground text-sm text-pretty">{note}</p>
+      </CardContent>
+    </Card>
+  );
+}

@@ -17,6 +17,7 @@
       "**",
       "!.next",
       "!**/convex/_generated",
+      "!**/convex/components/**/_generated",
       "!.agents",
       "!.claude",
       "!.opencode",

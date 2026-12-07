@@ -5,6 +5,7 @@ const isPublicRoute = createRouteMatcher([
   "/legal(.*)",
   "/blog(.*)",
   "/makers(.*)",
+  "/events(.*)",
   "/shortlinks/(.*)",
 ]);
 
