@@ -284,15 +284,31 @@ const FAQ: ReadonlyArray<readonly [string, string]> = [
     "What happens if I\u2019m confirmed but can\u2019t attend anymore?",
     "Tell us on WhatsApp as soon as you know, so the seat can go to someone on the waiting list. If you\u2019ve paid for an online seat, message us and we\u2019ll sort out the next cohort with you.",
   ],
+  [
+    "Do I need to know Blender before I come?",
+    "No. The course starts from zero, so you can arrive having never opened Blender. If you already use it, day one still tightens your modelling and day two adds the campaign workflow and AI segment you came for.",
+  ],
+  [
+    "Is the crash course really free?",
+    "In person, yes — the 20 seats at InSpace HQ cost nothing. An online seat is \u20a63,000. The full course that follows is paid, and attending the crash course gets you a discount on it; we walk you through the details after the two days.",
+  ],
+  [
+    "How do I pay for the online seat?",
+    "We send a payment link on WhatsApp once your application is confirmed. Your seat is held as soon as the payment clears, and the session link follows.",
+  ],
+  [
+    "Who can attend?",
+    "Anyone 16 or older. Under 18 needs a guardian\u2019s permission, which you confirm on the form. Complete beginners and people with some Blender experience are both welcome.",
+  ],
 ] as const;
 
 export function FaqSection() {
   return (
     <section className="py-20">
       <div className="container mx-auto flex flex-col md:flex-row gap-10 px-4">
-        <div className="basis-1/3 flex justify-between items-start flex-col">
+        <div className="basis-2/5 flex justify-between items-start flex-col">
           <div className="sticky pb-[20svh] top-[calc(1rem+var(--header-height))] flex flex-col gap-12">
-            <h2 className="font-heading text-4xl max-w-md font-black tracking-tight md:text-6xl">
+            <h2 className="font-heading text-4xl max-w-md font-black tracking-tight md:text-5xl">
               <Balancer>Answers to your questions</Balancer>
             </h2>
 
@@ -302,18 +318,18 @@ export function FaqSection() {
             </p>
           </div>
 
-          <div className="border inline-flex justify-start h-20">
+          <div className="border inline-flex justify-start">
             <Image
               src={"/images/leaders/joseph-owonvwon.webp"}
               alt="Support Personnel"
               width={200}
               height={200}
-              className="object-cover h-full aspect-2/2 basis-2/12"
+              className="object-cover size-20"
             />
 
-            <div className="p-4 px-4 flex flex-col">
+            <div className="px-4 py-2 flex flex-col basis-10/12">
               <p>Still need clarity?</p>
-              <p className="text-muted-foreground">
+              <p className="text-muted-foreground text-sm max-w-[30ch]">
                 Give us a{" "}
                 <a
                   href="tel:+2347045565397"
@@ -321,7 +337,7 @@ export function FaqSection() {
                 >
                   Call
                 </a>{" "}
-                or via{" "}
+                or <br /> send a message on{" "}
                 <a
                   href="https://wa.me/2347045565397"
                   className="underline underline-offset-4"
@@ -336,10 +352,10 @@ export function FaqSection() {
         <Accordion type="single" collapsible className="w-full basis-2/3">
           {FAQ.map(([question, answer]) => (
             <AccordionItem key={question} value={question}>
-              <AccordionTrigger className="font-heading text-lg font-normal tracking-tight hover:no-underline md:text-2xl md:py-6">
+              <AccordionTrigger className="font-heading text-lg font-normal tracking-tight hover:no-underline md:text-xl md:py-6">
                 {question}
               </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground text-pretty md:pb-6 text-lg">
+              <AccordionContent className="text-muted-foreground text-pretty md:pb-6 text-base">
                 {answer}
               </AccordionContent>
             </AccordionItem>
