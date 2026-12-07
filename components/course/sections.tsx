@@ -2,7 +2,14 @@
 import { debounce } from "lodash-es";
 import Image from "next/image";
 import React from "react";
+import Balancer from "react-wrap-balancer";
 import { SeatsLeft } from "@/components/course/seats-left";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Card, CardContent } from "@/components/ui/card";
 import { COURSE } from "@/lib/course-signups";
 import { cn } from "@/lib/utils";
@@ -263,7 +270,7 @@ const FAQ: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "What laptop specs do I need to run Blender smoothly?",
-    "8 GB of RAM minimum, 16 GB if you have it. A graphics card that supports OpenGL 4.3 — a dedicated one if possible — and about 10 GB of free disk space for Blender and your files. If your machine is slow at rendering, take a turn on our render machine on site.",
+    "8 GB of RAM minimum, 16 GB if you have it and about 10 GB of free disk space for Blender and your files. If your machine is slow at rendering, take a turn on our render machine on site.",
   ],
   [
     "Do I get a certificate when I finish?",
@@ -282,26 +289,62 @@ const FAQ: ReadonlyArray<readonly [string, string]> = [
 export function FaqSection() {
   return (
     <section className="py-20">
-      <div className="container mx-auto flex flex-col gap-10 px-4">
-        <h2 className="font-heading text-4xl font-black tracking-tight md:text-5xl">
-          Questions people ask
-        </h2>
+      <div className="container mx-auto flex flex-col md:flex-row gap-10 px-4">
+        <div className="basis-1/3 flex justify-between items-start flex-col">
+          <div className="sticky pb-[20svh] top-[calc(1rem+var(--header-height))] flex flex-col gap-12">
+            <h2 className="font-heading text-4xl max-w-md font-black tracking-tight md:text-6xl">
+              <Balancer>Answers to your questions</Balancer>
+            </h2>
 
-        <dl className="flex flex-col divide-y divide-border border-y border-border">
-          {FAQ.map(([question, answer]) => (
-            <div key={question} className="flex flex-col gap-2 py-6">
-              <dt className="font-heading text-lg font-bold tracking-tight">
-                {question}
-              </dt>
-              <dd className="text-muted-foreground text-pretty">{answer}</dd>
+            <p className="text-muted-foreground text-base text-pretty max-w-[40ch]">
+              Find clear answers to the questions you&apos;re thinking of and
+              what to expect from this course.
+            </p>
+          </div>
+
+          <div className="border inline-flex justify-start h-20">
+            <Image
+              src={"/images/leaders/joseph-owonvwon.webp"}
+              alt="Support Personnel"
+              width={200}
+              height={200}
+              className="object-cover h-full aspect-2/2 basis-2/12"
+            />
+
+            <div className="p-4 px-4 flex flex-col">
+              <p>Still need clarity?</p>
+              <p className="text-muted-foreground">
+                Give us a{" "}
+                <a
+                  href="tel:+2347045565397"
+                  className="underline underline-offset-4"
+                >
+                  Call
+                </a>{" "}
+                or via{" "}
+                <a
+                  href="https://wa.me/2347045565397"
+                  className="underline underline-offset-4"
+                >
+                  WhatsApp
+                </a>
+              </p>
             </div>
-          ))}
-        </dl>
+          </div>
+        </div>
 
-        <p className="text-muted-foreground text-sm text-pretty">
-          Something else? Ask on WhatsApp when we confirm your seat, and we will
-          answer before the day.
-        </p>
+        <Accordion type="single" collapsible className="w-full basis-2/3">
+          {FAQ.map(([question, answer]) => (
+            <AccordionItem key={question} value={question}>
+              <AccordionTrigger className="font-heading text-lg font-normal tracking-tight hover:no-underline md:text-2xl md:py-6">
+                {question}
+              </AccordionTrigger>
+              <AccordionContent className="text-muted-foreground text-pretty md:pb-6 text-lg">
+                {answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </div>
     </section>
   );
