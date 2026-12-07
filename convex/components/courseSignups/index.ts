@@ -53,6 +53,24 @@ export const list = query({
   },
 });
 
+// Applications hold seats (all except `skipped`); used by the landing page's
+// "seats left" line. The table is bounded by design, so a plain read-behind-
+// take beats wiring up a counter or the aggregate component.
+// ponytail: bounded take(500) scan; swap for a counter if the table outgrows it
+export const seatCounts = query({
+  args: {},
+  handler: async (ctx): Promise<{ physical: number; virtual: number }> => {
+    const rows = await ctx.db.query("applications").take(500);
+
+    const counts = { physical: 0, virtual: 0 };
+    for (const row of rows) {
+      if (row.status === "skipped") continue;
+      counts[row.mode]++;
+    }
+    return counts;
+  },
+});
+
 export const setStatus = mutation({
   args: { id: v.id("applications"), status },
   handler: async (ctx, args) => {

@@ -55,4 +55,33 @@ describe("courseSignups component", () => {
     const rows = await t.query(api.index.list, {});
     expect(rows[0].status).toBe("confirmed");
   });
+
+  it("counts every application toward seats except skipped ones", async () => {
+    const t = convexTest(schema, modules);
+    await t.mutation(api.index.submit, application);
+    const second = await t.mutation(api.index.submit, {
+      ...application,
+      phone: "+2348030000001",
+    });
+    await t.mutation(api.index.submit, {
+      ...application,
+      mode: "virtual" as const,
+      phone: "+2348030000002",
+    });
+    const fourth = await t.mutation(api.index.submit, {
+      ...application,
+      mode: "virtual" as const,
+      phone: "+2348030000003",
+    });
+    await t.mutation(api.index.setStatus, {
+      id: second.id,
+      status: "confirmed",
+    });
+    await t.mutation(api.index.setStatus, { id: fourth.id, status: "skipped" });
+
+    expect(await t.query(api.index.seatCounts, {})).toMatchObject({
+      physical: 2,
+      virtual: 1,
+    });
+  });
 });

@@ -3,6 +3,7 @@ import { ApplySection } from "@/components/course/apply-form";
 import { Hero } from "@/components/course/hero";
 import {
   CurriculumSection,
+  FaqSection,
   InstructorSection,
   LogisticsSection,
   WorkSection,
@@ -37,6 +38,7 @@ export default function CoursePage() {
       <CurriculumSection />
       <InstructorSection />
       <LogisticsSection />
+      <FaqSection />
       <ApplySection />
     </div>
   );

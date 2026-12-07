@@ -1,6 +1,7 @@
 "use client";
 
 import Balancer from "react-wrap-balancer";
+import { SeatsLeftNote } from "@/components/course/seats-left";
 import { Button } from "@/components/ui/button";
 import { track } from "@/lib/analytics";
 
@@ -36,6 +37,7 @@ export function Hero() {
           <p className="text-muted-foreground text-sm underline underline-offset-2">
             Applications close 15 December, 2026.
           </p>
+          <SeatsLeftNote />
         </div>
 
         <div className="relative col-span-12 md:col-span-6 lg:col-span-7 md:pl-8">

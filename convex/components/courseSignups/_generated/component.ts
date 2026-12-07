@@ -31,6 +31,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         any,
         Name
       >;
+      seatCounts: FunctionReference<"query", "internal", {}, any, Name>;
       setStatus: FunctionReference<
         "mutation",
         "internal",

@@ -6,6 +6,7 @@ import React, { useState } from "react";
 import { type Control, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { slotCount, useSeatsLeft } from "@/components/course/seats-left";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -140,6 +141,7 @@ function YesNoField({ control, name, question }: YesNoFieldProps) {
 function ApplyForm() {
   const [submitted, setSubmitted] = useState(false);
   const apply = useMutation(api.events.apply);
+  const seatsLeft = useSeatsLeft();
 
   const form = useForm<ApplyFormValues>({
     resolver: zodResolver(applyFormSchema),
@@ -302,27 +304,42 @@ function ApplyForm() {
               <FormField
                 control={form.control}
                 name="mode"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>How will you attend?</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Pick one" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="physical">
-                          In person — free · 20 seats
-                        </SelectItem>
-                        <SelectItem value="virtual">
-                          Online — ₦3,000 · 100 seats
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                render={({ field }) => {
+                  const optionLabel = (left: number) =>
+                    left === 0 ? "full" : `${slotCount(left)} left`;
+
+                  const physicalLabel = seatsLeft
+                    ? optionLabel(seatsLeft.physical)
+                    : slotCount(COURSE.physicalSeats);
+                  const virtualLabel = seatsLeft
+                    ? optionLabel(seatsLeft.virtual)
+                    : slotCount(COURSE.virtualSeats);
+
+                  return (
+                    <FormItem>
+                      <FormLabel>How will you attend?</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Pick one" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="physical">
+                            In person — free · {physicalLabel}
+                          </SelectItem>
+                          <SelectItem value="virtual">
+                            Online — ₦3,000 · {virtualLabel}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
               />
             </div>
 

@@ -2,6 +2,7 @@
 import { debounce } from "lodash-es";
 import Image from "next/image";
 import React from "react";
+import { SeatsLeft } from "@/components/course/seats-left";
 import { Card, CardContent } from "@/components/ui/card";
 import { COURSE } from "@/lib/course-signups";
 import { cn } from "@/lib/utils";
@@ -238,7 +239,7 @@ export function InstructorSection() {
                   </span>
                 </div>
 
-                <p className="text-muted-foreground text-lg max-w-[40ch] text-pretty">
+                <p className="text-muted-foreground text-base xl:text-lg max-w-[40ch] text-pretty">
                   {firstName} is a 3D animator with 5+ years of professional
                   experience in modeling and animation, including work at Glitch
                   Studio and one other international studio. He specializes in
@@ -250,6 +251,57 @@ export function InstructorSection() {
             </div>
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+const FAQ: ReadonlyArray<readonly [string, string]> = [
+  [
+    "Will the online sessions be recorded, and can I watch them later?",
+    "Yes, both days are recorded. We send the recordings to online attendees after each session, so you can rewatch a step or catch the part you missed.",
+  ],
+  [
+    "What laptop specs do I need to run Blender smoothly?",
+    "8 GB of RAM minimum, 16 GB if you have it. A graphics card that supports OpenGL 4.3 — a dedicated one if possible — and about 10 GB of free disk space for Blender and your files. If your machine is slow at rendering, take a turn on our render machine on site.",
+  ],
+  [
+    "Do I get a certificate when I finish?",
+    "Not for the crash course. You leave with a finished campaign animation you made yourself, ready for your portfolio. The full paid course comes with a certificate.",
+  ],
+  [
+    "When will I hear back about my application?",
+    "Within two days, on WhatsApp. We read every application, then message you about a short chat before your seat is confirmed.",
+  ],
+  [
+    "What happens if I\u2019m confirmed but can\u2019t attend anymore?",
+    "Tell us on WhatsApp as soon as you know, so the seat can go to someone on the waiting list. If you\u2019ve paid for an online seat, message us and we\u2019ll sort out the next cohort with you.",
+  ],
+] as const;
+
+export function FaqSection() {
+  return (
+    <section className="py-20">
+      <div className="container mx-auto flex flex-col gap-10 px-4">
+        <h2 className="font-heading text-4xl font-black tracking-tight md:text-5xl">
+          Questions people ask
+        </h2>
+
+        <dl className="flex flex-col divide-y divide-border border-y border-border">
+          {FAQ.map(([question, answer]) => (
+            <div key={question} className="flex flex-col gap-2 py-6">
+              <dt className="font-heading text-lg font-bold tracking-tight">
+                {question}
+              </dt>
+              <dd className="text-muted-foreground text-pretty">{answer}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <p className="text-muted-foreground text-sm text-pretty">
+          Something else? Ask on WhatsApp when we confirm your seat, and we will
+          answer before the day.
+        </p>
       </div>
     </section>
   );
@@ -291,13 +343,13 @@ export function LogisticsSection() {
           <SeatCard
             badge="Free"
             title="In person"
-            seats={`${COURSE.physicalSeats} seats at InSpace HQ`}
+            seats={<SeatsLeft mode="physical" />}
             note="Full two days in the room, with the render machine and hands-on help."
           />
           <SeatCard
             badge={`₦${COURSE.virtualFeeNaira.toLocaleString("en-NG")}`}
             title="Online"
-            seats={`${COURSE.virtualSeats} seats`}
+            seats={<SeatsLeft mode="virtual" />}
             note="Join the same two days remotely. We send the payment link on WhatsApp after your application is confirmed."
           />
         </div>
@@ -309,7 +361,7 @@ export function LogisticsSection() {
 type SeatCardProps = {
   badge: string;
   title: string;
-  seats: string;
+  seats: React.ReactNode;
   note: string;
 };
 

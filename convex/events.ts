@@ -72,6 +72,15 @@ export const listApplications = query({
   },
 });
 
+// Public read: how many seats each mode's applications currently hold, so
+// the landing page can show a live "seats left". No PII crosses this boundary.
+export const seatCounts = query({
+  args: {},
+  handler: async (ctx): Promise<{ physical: number; virtual: number }> => {
+    return await ctx.runQuery(components.courseSignups.index.seatCounts, {});
+  },
+});
+
 export const setApplicationStatus = mutation({
   args: {
     id: v.string(),
