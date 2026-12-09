@@ -1,3 +1,8 @@
+import type {
+  ExpressionOrValue,
+  FilterBuilder,
+  NamedTableInfo,
+} from "convex/server";
 import { ConvexError, v } from "convex/values";
 import {
   differenceInCalendarDays,
@@ -22,8 +27,14 @@ import type {
   TaggedBooking,
 } from "../types";
 import { api, internal } from "./_generated/api";
-import type { Doc, Id } from "./_generated/dataModel";
-import { action, internalAction, mutation, query } from "./_generated/server";
+import type { DataModel, Doc, Id } from "./_generated/dataModel";
+import {
+  action,
+  internalAction,
+  type MutationCtx,
+  mutation,
+  query,
+} from "./_generated/server";
 import { requirePrivilege } from "./acl";
 import { bookingDeletedAudit } from "./audits/entities";
 import { DEFAULT_LIMIT } from "./constants";
@@ -884,6 +895,51 @@ export const deleteBooking = mutation({
   },
 });
 
+// Both cron janitors below used to full-scan the bookings table and then
+// full-scan bookedSeats for every booking, which blew past the mutation op
+// limit ("timed out performing too many system operations"). They now walk
+// the by_status index in bounded batches and reschedule themselves until the
+// backlog is drained.
+const JANITOR_BATCH = 100;
+
+type BookingsInfo = NamedTableInfo<DataModel, "bookings">;
+
+type JanitorSpec = {
+  status: "pending" | "confirmed";
+  due: (q: FilterBuilder<BookingsInfo>) => ExpressionOrValue<boolean>;
+  seatStatus: "expired" | "used-up";
+  now: number;
+};
+
+const expireBookings = async (ctx: MutationCtx, spec: JanitorSpec) => {
+  const expired: Id<"bookings">[] = [];
+
+  const candidates = await ctx.db
+    .query("bookings")
+    .withIndex("by_status", (q) => q.eq("status", spec.status))
+    .filter(spec.due)
+    .take(JANITOR_BATCH);
+
+  for (const booking of candidates) {
+    await ctx.db.patch(booking._id, {
+      status: spec.seatStatus === "expired" ? "expired" : "used-up",
+      updatedAt: spec.now,
+    });
+    expired.push(booking._id);
+
+    const seats = await ctx.db
+      .query("bookedSeats")
+      .withIndex("by_booking", (q) => q.eq("bookingId", booking._id))
+      .collect();
+
+    for (const seat of seats) {
+      await ctx.db.patch(seat._id, { status: spec.seatStatus });
+    }
+  }
+
+  return { expired, scanned: candidates.length };
+};
+
 export const markExpiredPendingBookings = mutation({
   /**
    * Marks pending bookings as expired if they've been pending too long.
@@ -894,39 +950,19 @@ export const markExpiredPendingBookings = mutation({
     const expirationTime = 10 * 60 * 1000; // 10 minutes in milliseconds
     const cutoffTime = now - expirationTime;
 
-    // Find pending bookings older than 10 minutes
-    const expiredBookings = await ctx.db
-      .query("bookings")
-      .filter((q) =>
-        q.and(
-          q.eq(q.field("status"), "pending"),
-          q.lt(q.field("createdAt"), cutoffTime),
-        ),
-      )
-      .collect();
+    const { expired: expiredBookingIds, scanned } = await expireBookings(ctx, {
+      status: "pending",
+      due: (q) => q.lt(q.field("createdAt"), cutoffTime),
+      seatStatus: "expired",
+      now,
+    });
 
-    const expiredBookingIds = [];
-
-    for (const booking of expiredBookings) {
-      // Mark booking as expired
-      await ctx.db.patch(booking._id, {
-        status: "expired",
-        updatedAt: now,
-      });
-
-      expiredBookingIds.push(booking._id);
-
-      const bookedSeats = await ctx.db
-        .query("bookedSeats")
-        .filter((q) => q.eq(q.field("bookingId"), booking._id))
-        .collect();
-
-      // mark associated bookedSeats as expired
-      for (const bookedSeat of bookedSeats) {
-        await ctx.db.patch(bookedSeat._id, {
-          status: "expired",
-        });
-      }
+    if (scanned === JANITOR_BATCH) {
+      await ctx.scheduler.runAfter(
+        0,
+        api.bookings.markExpiredPendingBookings,
+        {},
+      );
     }
 
     return {
@@ -941,37 +977,21 @@ export const markCompletedBookingsAsUsedUp = mutation({
     const now = Date.now();
     const nowISO = formatDateToLocalISO(new Date(now));
 
-    const completedBookings = await ctx.db
-      .query("bookings")
-      .filter((q) =>
-        q.and(
-          q.eq(q.field("status"), "confirmed"),
-          q.lt(q.field("endDate"), nowISO),
-        ),
-      )
-      .collect();
+    const { expired: usedUpBookings, scanned } = await expireBookings(ctx, {
+      status: "confirmed",
+      due: (q) => q.lt(q.field("endDate"), nowISO),
+      seatStatus: "used-up",
+      now,
+    });
 
-    const usedUpBookings = [];
-
-    for (const booking of completedBookings) {
-      await ctx.db.patch(booking._id, {
-        status: "used-up",
-        updatedAt: now,
-      });
-
-      usedUpBookings.push(booking._id);
-
-      const bookedSeats = await ctx.db
-        .query("bookedSeats")
-        .filter((q) => q.eq(q.field("bookingId"), booking._id))
-        .collect();
-
-      for (const bookedSeat of bookedSeats) {
-        await ctx.db.patch(bookedSeat._id, {
-          status: "used-up",
-        });
-      }
+    if (scanned === JANITOR_BATCH) {
+      await ctx.scheduler.runAfter(
+        0,
+        api.bookings.markCompletedBookingsAsUsedUp,
+        {},
+      );
     }
+
     return {
       usedUpBookings,
       processedAt: now,

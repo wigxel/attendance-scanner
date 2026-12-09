@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import type { Doc } from "@/convex/components/inventory/_generated/dataModel";
 import { track } from "@/lib/analytics";
+import { getErrorMessage } from "@/lib/error.helpers";
 import {
   createProductColumns,
   type ProductRow,
@@ -72,7 +73,7 @@ export function ProductsContent() {
         toast.success("Product archived");
       } catch (error) {
         toast.error("Could not archive product", {
-          description: error instanceof Error ? error.message : "Unknown error",
+          description: getErrorMessage(error),
         });
       }
     },
@@ -87,7 +88,7 @@ export function ProductsContent() {
         toast.success("Product restored");
       } catch (error) {
         toast.error("Could not restore product", {
-          description: error instanceof Error ? error.message : "Unknown error",
+          description: getErrorMessage(error),
         });
       }
     },

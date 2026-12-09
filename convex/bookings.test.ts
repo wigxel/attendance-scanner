@@ -802,6 +802,60 @@ describe("markCompletedBookingsAsUsedUp", () => {
       expect(bookedSeat?.status).toBe("used-up");
     });
   });
+
+  it("processes in batches and reschedules itself until the backlog drains", async () => {
+    const t = convexTest(schema, modules);
+
+    // full fake timers so vi.runAllTimers can fire the rescheduled run
+    vi.useFakeTimers();
+    try {
+      await t.run(async (ctx) => {
+        // one more due booking than a single batch processes
+        for (let i = 0; i < 101; i++) {
+          await ctx.db.insert("bookings", {
+            userId: `user-${i}`,
+            seatIds: [],
+            duration: 1,
+            startDate: pastStr(5),
+            endDate: pastStr(3),
+            durationType: "day",
+            pricePerSeat: 100,
+            amount: 100,
+            status: "confirmed",
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+          });
+        }
+
+        const first = await ctx.runMutation(
+          api.bookings.markCompletedBookingsAsUsedUp,
+        );
+        expect(first.usedUpBookings).toHaveLength(100);
+
+        const stillConfirmed = await ctx.db
+          .query("bookings")
+          .withIndex("by_status", (q) => q.eq("status", "confirmed"))
+          .collect();
+        expect(stillConfirmed).toHaveLength(1);
+      });
+
+      // the rescheduled run drains the remaining booking
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      await t.run(async (ctx) => {
+        const confirmed = await ctx.db
+          .query("bookings")
+          .withIndex("by_status", (q) => q.eq("status", "confirmed"))
+          .collect();
+        expect(confirmed).toHaveLength(0);
+      });
+    } finally {
+      vi.useRealTimers();
+      // restore the file-level frozen clock for the remaining tests
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2024-01-04T12:00:00.000Z"));
+    }
+  });
 });
 
 // ─── getFullyBookedDates ────────────────────────────────────────────
@@ -2717,7 +2771,9 @@ describe("bookings.getUserActiveBookings", () => {
 describe("bookings.getUserActiveBookings (active)", () => {
   it("returns normalized booking when user has an active confirmed booking", async () => {
     const t = convexTest(schema, modules);
-    const date = new Date(2026, 0, 20).getTime();
+    // Date.UTC so the epoch is identical on any CI/local timezone; a local
+    // midnight would shift the inline snapshot by the runner's UTC offset.
+    const date = Date.UTC(2026, 0, 20);
 
     await t.run(async (ctx) => {
       await ctx.db.insert("bookings", {
@@ -2746,7 +2802,7 @@ describe("bookings.getUserActiveBookings (active)", () => {
         "_id": "000000000000000000010000bookings",
         "_v": "booking_v1",
         "amount": 10000,
-        "createdAt": 1768863600000,
+        "createdAt": 1768867200000,
         "duration": 30,
         "durationType": "month",
         "endDate": "2024-02-03",
@@ -2754,7 +2810,7 @@ describe("bookings.getUserActiveBookings (active)", () => {
         "seatIds": [],
         "startDate": "2024-01-04",
         "status": "confirmed",
-        "updatedAt": 1768863600000,
+        "updatedAt": 1768867200000,
         "userId": "user-active",
       }
     `);

@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
@@ -117,14 +117,16 @@ export const range = query({
 
 function ensurePositiveKobo(label: string, value: number) {
   if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`${label} must be a whole number of kobo, more than 0.`);
+    throw new ConvexError(
+      `${label} must be a whole number of kobo, more than 0.`,
+    );
   }
 }
 
 function ensurePaidAt(value: string | undefined) {
   if (value === undefined) return new Date().toISOString();
   if (Number.isNaN(Date.parse(value))) {
-    throw new Error("paidAt must be a valid date.");
+    throw new ConvexError("paidAt must be a valid date.");
   }
   return value;
 }
@@ -143,10 +145,12 @@ function ensurePaidAtInWindow(
   // timezone far enough east of UTC can hit a one-hour window after local
   // midnight where its "today" is still yesterday in UTC — the toast explains.
   if (paidDay(paidAt) < paidDay(saleOccurredAt)) {
-    throw new Error("A payment cannot be dated before the sale was recorded.");
+    throw new ConvexError(
+      "A payment cannot be dated before the sale was recorded.",
+    );
   }
   if (paidDay(paidAt) > paidDay(now)) {
-    throw new Error("A payment cannot be dated in the future.");
+    throw new ConvexError("A payment cannot be dated in the future.");
   }
 }
 
@@ -155,7 +159,7 @@ async function loadSale(
   saleId: Id<"sales">,
 ): Promise<{ sale: Doc<"sales">; rows: Doc<"salePayments">[] }> {
   const sale = await ctx.db.get(saleId);
-  if (!sale) throw new Error("Sale not found.");
+  if (!sale) throw new ConvexError("Sale not found.");
   const rows = await ledgerFor(ctx, saleId);
   return { sale, rows };
 }
@@ -174,11 +178,13 @@ export const recordPayment = mutation({
     ensurePositiveKobo("A payment amount", args.amountKobo);
 
     const { sale, rows } = await loadSale(ctx, args.saleId);
-    if (sale.voided) throw new Error("This sale is voided.");
+    if (sale.voided) throw new ConvexError("This sale is voided.");
 
     const { outstandingKobo } = saleBalance(sale, rows);
     if (args.amountKobo > outstandingKobo) {
-      throw new Error("A payment cannot be more than what is outstanding.");
+      throw new ConvexError(
+        "A payment cannot be more than what is outstanding.",
+      );
     }
 
     const now = new Date().toISOString();
@@ -221,14 +227,14 @@ export const reversePayment = mutation({
   },
   handler: async (ctx, args) => {
     const target = await ctx.db.get(args.paymentId);
-    if (!target) throw new Error("Payment not found.");
+    if (!target) throw new ConvexError("Payment not found.");
     if (target.kind === "reversal") {
-      throw new Error("A reversal cannot itself be reversed.");
+      throw new ConvexError("A reversal cannot itself be reversed.");
     }
 
     const rowsOnSale = await ledgerFor(ctx, target.saleId);
     if (rowsOnSale.some((row) => row.reversesId === target._id)) {
-      throw new Error("This payment is already reversed.");
+      throw new ConvexError("This payment is already reversed.");
     }
 
     const now = new Date().toISOString();
@@ -257,11 +263,13 @@ export const writeOff = mutation({
     ensurePositiveKobo("A write-off amount", args.amountKobo);
 
     const { sale, rows } = await loadSale(ctx, args.saleId);
-    if (sale.voided) throw new Error("This sale is voided.");
+    if (sale.voided) throw new ConvexError("This sale is voided.");
 
     const { outstandingKobo } = saleBalance(sale, rows);
     if (args.amountKobo > outstandingKobo) {
-      throw new Error("A write-off cannot be more than what is outstanding.");
+      throw new ConvexError(
+        "A write-off cannot be more than what is outstanding.",
+      );
     }
 
     const now = new Date().toISOString();

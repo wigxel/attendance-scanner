@@ -39,6 +39,7 @@ import { usePrivilege } from "@/hooks/usePrivilege";
 import { useTrackOpen } from "@/hooks/useTrackOpen";
 import { track } from "@/lib/analytics";
 import { formatKobo } from "@/lib/currency.helpers";
+import { getErrorMessage } from "@/lib/error.helpers";
 import { SaleStatusBadge } from "./sale-columns";
 
 const channelLabels = {
@@ -98,7 +99,7 @@ export function SaleDetailSheet({
       toast.success("Sale voided");
     } catch (error) {
       toast.error("Could not void sale", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error),
       });
     }
   };
@@ -113,7 +114,7 @@ export function SaleDetailSheet({
       toast.success("Payment reversed");
     } catch (error) {
       toast.error("Could not reverse payment", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error),
       });
     }
   };
@@ -129,7 +130,7 @@ export function SaleDetailSheet({
       toast.success("Balance written off");
     } catch (error) {
       toast.error("Could not write off balance", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error),
       });
     }
   };
@@ -152,7 +153,7 @@ export function SaleDetailSheet({
       toast.success("Customer updated");
     } catch (error) {
       toast.error("Could not change customer", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error),
       });
     }
   };

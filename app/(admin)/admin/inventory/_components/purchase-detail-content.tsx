@@ -19,6 +19,7 @@ import { api } from "@/convex/_generated/api";
 import { useTrackOpen } from "@/hooks/useTrackOpen";
 import { track } from "@/lib/analytics";
 import { formatKobo } from "@/lib/currency.helpers";
+import { getErrorMessage } from "@/lib/error.helpers";
 import { purchaseLineColumns } from "./purchase-line-columns";
 
 type PurchaseDetailContentProps = {
@@ -60,7 +61,7 @@ export function PurchaseDetailContent({
       toast.success("Purchase voided");
     } catch (error) {
       toast.error("Could not void purchase", {
-        description: error instanceof Error ? error.message : "Unknown error",
+        description: getErrorMessage(error),
       });
     }
   };

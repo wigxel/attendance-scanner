@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   type MutationCtx,
@@ -53,23 +53,23 @@ function ensureNote(kind: MovementKind, note?: string) {
   if (kind === "usage") return note?.trim() || undefined;
   const trimmed = note?.trim();
   if (!trimmed) {
-    throw new Error(`A note is required on a ${kind} movement.`);
+    throw new ConvexError(`A note is required on a ${kind} movement.`);
   }
   return trimmed;
 }
 
 function ensureQuantity(kind: MovementKind, quantity: number) {
   if (!Number.isFinite(quantity)) {
-    throw new Error("Quantity must be a number.");
+    throw new ConvexError("Quantity must be a number.");
   }
   if (kind === "adjustment") {
     if (quantity < 0) {
-      throw new Error("The counted quantity cannot be negative.");
+      throw new ConvexError("The counted quantity cannot be negative.");
     }
     return;
   }
   if (quantity <= 0) {
-    throw new Error(`A ${kind} quantity must be more than zero.`);
+    throw new ConvexError(`A ${kind} quantity must be more than zero.`);
   }
 }
 
@@ -77,7 +77,7 @@ function ensureOccurredAt(value: string | undefined) {
   if (value === undefined) return new Date().toISOString();
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    throw new Error("Occurred at must be a valid date.");
+    throw new ConvexError("Occurred at must be a valid date.");
   }
   return date.toISOString();
 }
@@ -101,9 +101,9 @@ type Entry = {
 
 export async function insertMovement(ctx: MutationCtx, entry: Entry) {
   const product = await ctx.db.get(entry.productId);
-  if (!product) throw new Error("Product not found.");
+  if (!product) throw new ConvexError("Product not found.");
   if (!product.active) {
-    throw new Error(
+    throw new ConvexError(
       `"${product.name}" is archived and cannot take stock movements.`,
     );
   }
@@ -125,7 +125,7 @@ export async function insertMovement(ctx: MutationCtx, entry: Entry) {
   );
 
   if (current + quantityInBase < 0) {
-    throw new Error(
+    throw new ConvexError(
       `Cannot take ${entry.quantity} ${unitName} from "${product.name}": only ${current} ${unitName} on hand.`,
     );
   }
@@ -172,7 +172,7 @@ export const recordBulkAdjustment = mutation({
   },
   handler: async (ctx, { callerId, rows, note }) => {
     const filled = rows.filter((row) => row.quantity !== undefined);
-    if (filled.length === 0) throw new Error("Nothing to save.");
+    if (filled.length === 0) throw new ConvexError("Nothing to save.");
 
     const batchNote = note?.trim() || "Bulk stock adjustment";
 

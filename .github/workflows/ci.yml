@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # No version input: the action reads packageManager from package.json
+      # (pinning both triggers "Multiple versions of pnpm specified").
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # next-env.d.ts is untracked, so a fresh checkout has no Next types and
+      # typecheck fails on @/public/checkmark.svg. Generate them without a build.
+      - run: pnpm exec next typegen
+
+      - run: pnpm typecheck
+
+      - run: pnpm lint
+
+      - run: pnpm test:once
+
+      # Advisory only: ~30 pre-existing findings. Remove continue-on-error once
+      # the baseline is clean.
+      - run: pnpm check
+        continue-on-error: true
