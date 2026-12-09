@@ -24,7 +24,8 @@ const CARDS: CommunityCard[] = [
     title: "InSpace Makers",
     copy: "Get Inspired by Makers around you and get the chance to inspire others.",
     image: "/images/community-makers.webp",
-    url: "/makers",
+    // @todo: change to /makers when the makers website is done. Deadline is 1 January.
+    url: "https://chat.whatsapp.com/ESEEtcMAKkX2vxaVU8UTkG",
     ctaCopy: "Learn more",
   },
   {

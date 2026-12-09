@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import styles from "./footer.module.css";
 
 // Wrapper grows and the svg scales to fill it. Widths fill 100%
 // proportionally to natural size: flex-basis 0 + grow weighted by natural
@@ -32,7 +33,7 @@ export function InSpaceLogoAnimation() {
       <div style={narrow}>
         <svg
           style={rise("70%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 44 219"
           fill="none"
@@ -40,7 +41,7 @@ export function InSpaceLogoAnimation() {
         >
           <path
             d="M0 0.000274658L0 218.426H43.6883L43.6883 0.000274658H0Z"
-            fill="#EFEFEF"
+            fill="currentColor"
           />
         </svg>
       </div>
@@ -49,7 +50,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("45%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -57,7 +58,7 @@ export function InSpaceLogoAnimation() {
         >
           <path
             d="M174.753 0V218.441H131.065V105.467L69.2701 43.6883H43.6883V218.441H0V0H87.3766L131.065 43.6883V0H174.753Z"
-            fill="#EFEFEF"
+            fill="currentColor"
           />
         </svg>
       </div>
@@ -66,7 +67,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("20%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -74,7 +75,7 @@ export function InSpaceLogoAnimation() {
         >
           <path
             d="M174.737 0V65.5404H131.049V43.6883H43.6882V87.0737H174.737V218.441H0V152.901H43.6882V174.753H131.049V130.762H0V0H174.737Z"
-            fill="#EFEFEF"
+            fill="currentColor"
           />
         </svg>
       </div>
@@ -83,7 +84,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("0%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -91,7 +92,7 @@ export function InSpaceLogoAnimation() {
         >
           <path
             d="M0 0V218.425H43.6883V131.049H174.753V0H0ZM131.065 87.3766H43.6883V43.6883H131.065V87.3766Z"
-            fill="#EFEFEF"
+            fill="currentColor"
           />
         </svg>
       </div>
@@ -100,7 +101,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("20%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -108,7 +109,7 @@ export function InSpaceLogoAnimation() {
         >
           <path
             d="M0 0V218.425H43.6882V131.049H131.065V218.425H174.753V0H0ZM131.065 87.3766H43.6882V43.6883H131.065V87.3766Z"
-            fill="#EFEFEF"
+            fill="currentColor"
           />
         </svg>
       </div>
@@ -117,7 +118,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("45%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -125,7 +126,7 @@ export function InSpaceLogoAnimation() {
         >
           <path
             d="M174.737 0V65.5404H131.049V43.6883H43.6882V174.753H131.049V152.901H174.737V218.441H0V0H174.737Z"
-            fill="#EFEFEF"
+            fill="currentColor"
           />
         </svg>
       </div>
@@ -134,7 +135,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("70%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -142,7 +143,7 @@ export function InSpaceLogoAnimation() {
         >
           <path
             d="M43.6883 43.6883V87.3766H174.753V131.065H43.6883V174.753H174.753V218.441H0V0H174.753V43.6883H43.6883Z"
-            fill="#EFEFEF"
+            fill="currentColor"
           />
         </svg>
       </div>

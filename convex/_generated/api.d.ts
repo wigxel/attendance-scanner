@@ -19,6 +19,7 @@ import type * as config from "../config.js";
 import type * as constants from "../constants.js";
 import type * as crons from "../crons.js";
 import type * as customers from "../customers.js";
+import type * as events from "../events.js";
 import type * as flags from "../flags.js";
 import type * as guestAlerts from "../guestAlerts.js";
 import type * as http from "../http.js";
@@ -66,6 +67,7 @@ declare const fullApi: ApiFromModules<{
   constants: typeof constants;
   crons: typeof crons;
   customers: typeof customers;
+  events: typeof events;
   flags: typeof flags;
   guestAlerts: typeof guestAlerts;
   http: typeof http;
@@ -124,6 +126,7 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   wigxel_acl: import("../components/acl/_generated/component.js").ComponentApi<"wigxel_acl">;
+  courseSignups: import("../components/courseSignups/_generated/component.js").ComponentApi<"courseSignups">;
   roomMetrics: import("../components/roomMetrics/_generated/component.js").ComponentApi<"roomMetrics">;
   notifications: import("../components/notifications/_generated/component.js").ComponentApi<"notifications">;
   inbox: import("../components/inbox/_generated/component.js").ComponentApi<"inbox">;
