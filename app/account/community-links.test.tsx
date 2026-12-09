@@ -35,7 +35,9 @@ describe("CommunityLinks", () => {
   });
 
   it("links each card out in a new tab", () => {
-    expect(html).toContain('href="/makers"');
+    expect(html).toContain(
+      'href="https://chat.whatsapp.com/ESEEtcMAKkX2vxaVU8UTkG"',
+    );
     expect(html).toContain('href="/shortlinks/lounge"');
     expect(html).toContain('href="/shortlinks/instagram"');
     expect(html.match(/target="_blank"/g)).toHaveLength(3);
