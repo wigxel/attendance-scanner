@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
+import { useEffect, useState } from "react";
 import { api } from "@/convex/_generated/api";
 import { COURSE } from "@/lib/course-signups";
 
@@ -40,14 +41,65 @@ export function SeatsLeft({ mode }: SeatsLeftProps) {
   return <>{left[mode] === 0 ? "Full" : `${slotCount(left[mode])} left`}</>;
 }
 
-/** Hero line: "7 in-person · 84 online slots left", hidden once closed. */
+/** Hero line: big seat counts, hidden once applications close. */
 export function SeatsLeftNote() {
   const left = useSeatsLeft();
+  const countdown = useCountdown();
+
   if (left === undefined || APPLICATIONS_CLOSED) return null;
+
   return (
-    <p className="text-sm font-medium">
-      {slotCount(left.physical)} in-person · {slotCount(left.virtual)} online
-      left
-    </p>
+    <div className="flex flex-col gap-4 py-8">
+      <p className="flex gap-4">
+        <div className="flex flex-col gap-1">
+          <span className="font-heading text-4xl font-black tracking-tight">
+            {left.physical}
+          </span>
+
+          <span className="text-sm font-medium">in-person seats left</span>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <span className="font-heading text-4xl font-black tracking-tight">
+            {left.virtual}
+          </span>
+          <span className="text-sm font-medium">online seats left</span>
+        </div>
+      </p>
+
+      <p className="text-muted-foreground flex flex-wrap gap-x-2 text-sm">
+        <span>Applications close 15 December, 2026 —</span>
+        {countdown ? <Countdown value={countdown} /> : null}
+      </p>
+    </div>
+  );
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** "3d 04:12:36", or null before mount / after the deadline. */
+function useCountdown(): string | null {
+  const [remaining, setRemaining] = useState<number | null>(null);
+
+  useEffect(() => {
+    const tick = () => setRemaining(COURSE.applyDeadline - Date.now());
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  if (remaining === null || remaining <= 0) return null;
+
+  const seconds = Math.floor(remaining / 1000);
+  return `${Math.floor(seconds / 86400)}d ${pad2(Math.floor((seconds % 86400) / 3600))}:${pad2(Math.floor((seconds % 3600) / 60))}:${pad2(seconds % 60)}`;
+}
+
+type CountdownProps = { value: string };
+
+function Countdown({ value }: CountdownProps) {
+  return (
+    <span className="font-heading font-black text-primary no-underline">
+      {value} left
+    </span>
   );
 }

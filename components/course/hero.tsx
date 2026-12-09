@@ -5,7 +5,7 @@ import { SeatsLeftNote } from "@/components/course/seats-left";
 import { Button } from "@/components/ui/button";
 import { track } from "@/lib/analytics";
 
-export function Hero() {
+export function CourseHero() {
   return (
     <section className="bg-background relative overflow-hidden">
       <div className="bg-background-lv1 absolute inset-0" />
@@ -34,9 +34,6 @@ export function Hero() {
             </Button>
           </div>
 
-          <p className="text-muted-foreground text-sm underline underline-offset-2">
-            Applications close 15 December, 2026.
-          </p>
           <SeatsLeftNote />
         </div>
 

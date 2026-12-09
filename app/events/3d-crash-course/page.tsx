@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ApplySection } from "@/components/course/apply-form";
-import { Hero } from "@/components/course/hero";
+import { CourseHero } from "@/components/course/hero";
 import {
   CurriculumSection,
   FaqSection,
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 export default function CoursePage() {
   return (
     <div className="flex flex-col gap-0">
-      <Hero />
+      <CourseHero />
       <WorkSection />
       <CurriculumSection />
       <InstructorSection />

@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "convex/react";
+import dynamic from "next/dynamic";
 import React, { useState } from "react";
 import { type Control, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -9,7 +10,6 @@ import { z } from "zod";
 import { slotCount, useSeatsLeft } from "@/components/course/seats-left";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
   FormControl,
@@ -138,6 +138,11 @@ function YesNoField({ control, name, question }: YesNoFieldProps) {
   );
 }
 
+const Celebration = dynamic(
+  () => import("@/components/course/celebration").then((m) => m.Celebration),
+  { ssr: false },
+);
+
 function ApplyForm() {
   const [submitted, setSubmitted] = useState(false);
   const apply = useMutation(api.events.apply);
@@ -180,108 +185,170 @@ function ApplyForm() {
     }
   }
 
-  if (submitted) {
+  if (!submitted) {
     return (
-      <Card className="py-8">
-        <CardContent className="flex flex-col gap-3 text-center">
-          <p className="font-heading text-3xl font-black tracking-tight">
-            Application received
-          </p>
-          <p className="text-muted-foreground mx-auto max-w-[45ch] text-pretty">
+      <CardContent className="flex flex-col gap-8 items-center text-start max-w-md mx-auto">
+        <div className="max-w-30 mx-auto">
+          <Celebration />
+        </div>
+
+        <p className="font-heading text-3xl text-center w-full font-black tracking-tight">
+          Application received
+        </p>
+
+        <div className="max-w-[40ch] flex flex-col gap-4 text-balance">
+          <p className="text-muted-foreground mx-auto">
             We&apos;ll message you on WhatsApp within two days about a short
             chat before your seat is confirmed.
           </p>
-          <p className="text-pretty">
-            {COURSE.dates} · {COURSE.time} · {COURSE.venue}
-          </p>
-          <p className="text-muted-foreground text-sm text-pretty">
-            Install Blender on your laptop before day one if you can — we help
+
+          <p className="text-muted-foreground text-base">
+            <span className="text-foreground">While you wait:</span>
+            <br />
+            Install{" "}
+            <a
+              href="https://www.blender.org/download/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4 font-bold text-white"
+            >
+              Blender
+            </a>{" "}
+            application on your computer before day one if you can — we help
             anyone who couldn&apos;t.
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </CardContent>
     );
   }
 
   return (
-    <Card className="py-6">
-      <CardContent>
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col gap-5"
-          >
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g. Ada Wokoma" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+    <CardContent>
+      <div className="max-w-[40ch] flex flex-col gap-8">
+        <h2 className="font-heading text-4xl font-black tracking-tight md:text-5xl">
+          Apply for a seat
+        </h2>
 
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>WhatsApp number</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="tel"
-                        placeholder="e.g. 0803 000 0000"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+        <p className="text-muted-foreground text-lg mt-3 max-w-md text-balance">
+          <span className="underline text-foreground">
+            We are running low on seats.
+          </span>{" "}
+          Secure your spot early. You&apos;ll hear from us in 48 hrs.
+        </p>
+      </div>
 
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel optional>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="Optional, but it helps"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex flex-col gap-8"
+        >
+          <div className="flex flex-col gap-8">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Ada Wokoma" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-              <FormField
-                control={form.control}
-                name="city"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>City</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g. Port Harcourt" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>WhatsApp number</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="tel"
+                      placeholder="e.g. 0803 000 0000"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-              <FormField
-                control={form.control}
-                name="ageRange"
-                render={({ field }) => (
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel optional>Email</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="email"
+                      placeholder="Optional, but it helps"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="city"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>City</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Port Harcourt" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="ageRange"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Age range</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Pick one" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {AGE_RANGES.map((range) => (
+                        <SelectItem key={range.value} value={range.value}>
+                          {range.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="mode"
+              render={({ field }) => {
+                const optionLabel = (left: number) =>
+                  left === 0 ? "full" : `${slotCount(left)} left`;
+
+                const physicalLabel = seatsLeft
+                  ? optionLabel(seatsLeft.physical)
+                  : slotCount(COURSE.physicalSeats);
+                const virtualLabel = seatsLeft
+                  ? optionLabel(seatsLeft.virtual)
+                  : slotCount(COURSE.virtualSeats);
+
+                return (
                   <FormItem>
-                    <FormLabel>Age range</FormLabel>
+                    <FormLabel>How will you attend?</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger className="w-full">
@@ -289,145 +356,112 @@ function ApplyForm() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {AGE_RANGES.map((range) => (
-                          <SelectItem key={range.value} value={range.value}>
-                            {range.label}
-                          </SelectItem>
-                        ))}
+                        <SelectItem value="physical">
+                          In person — free · {physicalLabel}
+                        </SelectItem>
+                        <SelectItem value="virtual">
+                          Online — ₦3,000 · {virtualLabel}
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
                   </FormItem>
-                )}
-              />
+                );
+              }}
+            />
+          </div>
 
-              <FormField
-                control={form.control}
-                name="mode"
-                render={({ field }) => {
-                  const optionLabel = (left: number) =>
-                    left === 0 ? "full" : `${slotCount(left)} left`;
+          <FormField
+            control={form.control}
+            name="blenderLevel"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Blender experience</FormLabel>
+                <RadioGroup
+                  onValueChange={field.onChange}
+                  className="flex flex-col gap-3"
+                >
+                  {[
+                    { value: "none", label: "Never opened Blender" },
+                    {
+                      value: "basics",
+                      label: "Can navigate, some basics",
+                    },
+                    {
+                      value: "model",
+                      label: "Can do basic modelling",
+                    },
+                  ].map((option) => (
+                    <Label
+                      key={option.value}
+                      className="hover:text-foreground flex items-center gap-2 font-normal"
+                    >
+                      <RadioGroupItem value={option.value} />
+                      {option.label}
+                    </Label>
+                  ))}
+                </RadioGroup>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-                  const physicalLabel = seatsLeft
-                    ? optionLabel(seatsLeft.physical)
-                    : slotCount(COURSE.physicalSeats);
-                  const virtualLabel = seatsLeft
-                    ? optionLabel(seatsLeft.virtual)
-                    : slotCount(COURSE.virtualSeats);
+          <YesNoField
+            control={form.control}
+            name="hasLaptop"
+            question="Do you have a laptop you can bring to both days?"
+          />
+          <YesNoField
+            control={form.control}
+            name="canInstall"
+            question="Can you install Blender on it yourself?"
+          />
 
-                  return (
-                    <FormItem>
-                      <FormLabel>How will you attend?</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Pick one" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="physical">
-                            In person — free · {physicalLabel}
-                          </SelectItem>
-                          <SelectItem value="virtual">
-                            Online — ₦3,000 · {virtualLabel}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  );
-                }}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="blenderLevel"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Blender experience</FormLabel>
+          <FormField
+            control={form.control}
+            name="consent"
+            render={({ field }) => (
+              <FormItem>
+                <FormControl>
                   <RadioGroup
-                    onValueChange={field.onChange}
-                    className="flex flex-col gap-3 sm:flex-row sm:gap-6"
+                    onValueChange={(v) => field.onChange(v === "agree")}
+                    className="flex flex-col gap-3"
                   >
-                    {[
-                      { value: "none", label: "Never opened Blender" },
-                      {
-                        value: "basics",
-                        label: "Can navigate, some basics",
-                      },
-                      {
-                        value: "model",
-                        label: "Can do basic modelling",
-                      },
-                    ].map((option) => (
-                      <Label
-                        key={option.value}
-                        className="hover:text-foreground flex items-center gap-2 font-normal"
-                      >
-                        <RadioGroupItem value={option.value} />
-                        {option.label}
-                      </Label>
-                    ))}
+                    <Label className="hover:text-foreground flex items-start gap-2 text-start font-normal">
+                      <RadioGroupItem value="agree" />
+                      <span className="text-pretty max-w-[40ch]">
+                        I&apos;m 16 or older and agree to be contacted about
+                        this course. Under 18? Pick this with a guardian&apos;s
+                        permission.{" "}
+                        <a
+                          href="/legal/privacy"
+                          className="underline underline-offset-4"
+                        >
+                          How we handle your data
+                        </a>
+                        .
+                      </span>
+                    </Label>
+                    <Label className="hover:text-foreground flex items-center gap-2 font-normal">
+                      <RadioGroupItem value="decline" />I don&apos;t agree
+                    </Label>
                   </RadioGroup>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <YesNoField
-              control={form.control}
-              name="hasLaptop"
-              question="Do you have a laptop you can bring to both days?"
-            />
-            <YesNoField
-              control={form.control}
-              name="canInstall"
-              question="Can you install Blender on it yourself?"
-            />
-
-            <FormField
-              control={form.control}
-              name="consent"
-              render={({ field }) => (
-                <FormItem>
-                  <Label className="hover:text-foreground flex items-start gap-2 font-normal">
-                    <Checkbox
-                      checked={field.value === true}
-                      onCheckedChange={(checked) => field.onChange(checked)}
-                    />
-                    <span className="text-pretty">
-                      I&apos;m 16 or older and agree to be contacted about this
-                      course. Under 18? Tick this with a guardian&apos;s
-                      permission.{" "}
-                      <a
-                        href="/legal/privacy"
-                        className="underline underline-offset-4"
-                      >
-                        How we handle your data
-                      </a>
-                      .
-                    </span>
-                  </Label>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <Button
-              type="submit"
-              size="lg"
-              disabled={form.formState.isSubmitting}
-            >
-              {form.formState.isSubmitting ? "Sending..." : "Apply for a seat"}
-            </Button>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+          <Button
+            type="submit"
+            size="lg"
+            disabled={form.formState.isSubmitting}
+          >
+            {form.formState.isSubmitting ? "Sending..." : "Apply for a seat"}
+          </Button>
+        </form>
+      </Form>
+    </CardContent>
   );
 }
 
@@ -436,28 +470,20 @@ export function ApplySection() {
 
   return (
     <section id="apply" className="bg-background-lv1 scroll-mt-20 py-20">
-      <div className="container mx-auto flex flex-col md:flex-row gap-8 px-4">
-        <div className="max-w-[40ch]">
-          <h2 className="font-heading text-4xl font-black tracking-tight md:text-5xl">
-            Apply for a seat
-          </h2>
-
-          <p className="text-muted-foreground mt-3 text-pretty">
-            Two minutes. We read every application, then confirm seats over
-            WhatsApp. {COURSE.dates} at {COURSE.venue}.
-          </p>
-        </div>
-
-        {closed ? (
-          <Card className="py-8">
-            <CardContent className="flex flex-col gap-3 text-center">
+      <div className="container mx-auto flex flex-col items-center gap-8 px-4 text-center">
+        <Card className="w-full py-24 max-w-lg">
+          {!closed ? (
+            <CardContent className="flex flex-col gap-8">
               <p className="font-heading text-3xl font-black tracking-tight">
                 Applications closed
               </p>
-              <p className="text-muted-foreground mx-auto max-w-[45ch] text-pretty">
-                The crash course holds {COURSE.dates} at {COURSE.venue}. You can
-                still join the community to hear about the next one.
+
+              <p className="text-muted-foreground mx-auto text-start max-w-[30ch] text-balance">
+                Applications for this course is closed, but you can still join
+                the community to hear first about the next one, ask questions,
+                and get updates on upcoming Blender courses.
               </p>
+
               <Button
                 asChild
                 className="mx-auto mt-2"
@@ -472,10 +498,10 @@ export function ApplySection() {
                 </a>
               </Button>
             </CardContent>
-          </Card>
-        ) : (
-          <ApplyForm />
-        )}
+          ) : (
+            <ApplyForm />
+          )}
+        </Card>
       </div>
     </section>
   );

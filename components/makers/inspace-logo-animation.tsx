@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import styles from "./footer.module.css";
 
 // Wrapper grows and the svg scales to fill it. Widths fill 100%
 // proportionally to natural size: flex-basis 0 + grow weighted by natural
@@ -32,7 +33,7 @@ export function InSpaceLogoAnimation() {
       <div style={narrow}>
         <svg
           style={rise("70%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 44 219"
           fill="none"
@@ -49,7 +50,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("45%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -66,7 +67,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("20%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -83,7 +84,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("0%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -100,7 +101,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("20%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -117,7 +118,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("45%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"
@@ -134,7 +135,7 @@ export function InSpaceLogoAnimation() {
       <div style={wide}>
         <svg
           style={rise("70%")}
-          className="inspace-rise"
+          className={styles.letter}
           aria-hidden="true"
           viewBox="0 0 175 219"
           fill="none"

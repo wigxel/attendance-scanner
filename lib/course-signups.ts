@@ -17,8 +17,9 @@ export const COURSE = {
   virtualFeeNaira: 3000,
   /** Applications close 15 Dec 23:59 WAT. */
   applyDeadline: new Date("2026-12-15T23:59:00+01:00").getTime(),
-  /** The general community applicants are invited into (the InSpace Lounge). */
-  communityUrl: "https://chat.whatsapp.com/DvzRn2WzVesAjZByo1k27e?mode=gi_t",
+  /** The general community applicants are invited into (InSpace Makers),
+   * via the shortlink so the volatile group invite lives in one place. */
+  communityUrl: "/shortlinks/makers",
 } as const;
 
 export const COURSE_STATUS = [
