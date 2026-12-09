@@ -49,7 +49,7 @@ export function SeatsLeftNote() {
   if (left === undefined || APPLICATIONS_CLOSED) return null;
 
   return (
-    <div className="flex flex-col gap-4 py-8">
+    <div className="flex flex-col gap-3 py-0 md:gap-4 md:py-8">
       <p className="flex gap-4">
         <div className="flex flex-col gap-1">
           <span className="font-heading text-4xl font-black tracking-tight">
