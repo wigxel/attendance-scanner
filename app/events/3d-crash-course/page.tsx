@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { ApplySection } from "@/components/course/apply-form";
 import { CourseHero } from "@/components/course/hero";
-import {
-  CurriculumSection,
-  FaqSection,
-  InstructorSection,
-  LogisticsSection,
-  WorkSection,
-} from "@/components/course/sections";
+import { CurriculumSection } from "@/components/course/curriculum";
+import { LogisticsSection } from "@/components/course/details";
+import { FaqSection } from "@/components/course/faq";
+import { InstructorSection } from "@/components/course/instructor";
+import { WorkSection } from "@/components/course/work";
 import { COURSE } from "@/lib/course-signups";
 
 const description =

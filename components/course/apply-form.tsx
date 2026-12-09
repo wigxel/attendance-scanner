@@ -187,7 +187,7 @@ function ApplyForm() {
 
   if (submitted) {
     return (
-      <CardContent className="flex flex-col gap-8 items-center text-start max-w-md mx-auto">
+      <CardContent className="py-24 flex flex-col gap-8 items-center text-start max-w-md mx-auto">
         <div className="max-w-30 mx-auto">
           <Celebration />
         </div>
@@ -224,13 +224,13 @@ function ApplyForm() {
 
   return (
     <CardContent>
-      <div className="max-w-[40ch] flex flex-col gap-8">
-        <h2 className="font-heading text-4xl font-black tracking-tight md:text-5xl">
+      <div className="max-w-[40ch] mt-8 flex flex-col gap-6 mb-12">
+        <h2 className="font-heading text-4xl font-black tracking-tight">
           Apply for a seat
         </h2>
 
         <p className="text-muted-foreground text-lg mt-3 max-w-md text-balance">
-          <span className="underline text-foreground">
+          <span className="text-foreground text-balance">
             We are running low on seats.
           </span>{" "}
           Secure your spot early. You&apos;ll hear from us in 48 hrs.
@@ -469,9 +469,11 @@ export function ApplySection() {
   const [closed] = React.useState(() => Date.now() > COURSE.applyDeadline);
 
   return (
-    <section id="apply" className="bg-background-lv1 scroll-mt-20 py-20">
-      <div className="container mx-auto flex flex-col items-center gap-8 px-4 text-center">
-        <Card className="w-full py-24 max-w-lg">
+    <section id="apply" className="scanline-root scroll-mt-20 py-20">
+      <div className="scanline-container after:z-10! inset-0 absolute" />
+
+      <div className="container mx-auto flex flex-col items-center gap-8 px-2 text-center">
+        <Card className="w-full max-w-lg">
           {closed ? (
             <CardContent className="flex flex-col gap-8">
               <p className="font-heading text-3xl font-black tracking-tight">
