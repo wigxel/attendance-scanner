@@ -185,7 +185,7 @@ function ApplyForm() {
     }
   }
 
-  if (!submitted) {
+  if (submitted) {
     return (
       <CardContent className="flex flex-col gap-8 items-center text-start max-w-md mx-auto">
         <div className="max-w-30 mx-auto">
@@ -472,7 +472,7 @@ export function ApplySection() {
     <section id="apply" className="bg-background-lv1 scroll-mt-20 py-20">
       <div className="container mx-auto flex flex-col items-center gap-8 px-4 text-center">
         <Card className="w-full py-24 max-w-lg">
-          {!closed ? (
+          {closed ? (
             <CardContent className="flex flex-col gap-8">
               <p className="font-heading text-3xl font-black tracking-tight">
                 Applications closed

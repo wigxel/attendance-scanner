@@ -56,10 +56,18 @@ const WORK = [
   },
 ] as const;
 
-const LOGISTICS: { label: string; value: string; href?: string }[] = [
+const LOGISTICS: {
+  label: string;
+  value: string | React.ReactNode;
+  href?: string;
+}[] = [
   {
     label: "Dates & time",
-    value: `${COURSE.dates}, ${COURSE.time}`,
+    value: (
+      <>
+        {COURSE.dates} <br /> {COURSE.time}
+      </>
+    ),
   },
   {
     label: "Venue",
@@ -142,7 +150,7 @@ export function CurriculumSection() {
     <section className="py-20">
       <div className="container mx-auto flex flex-col gap-10 px-4">
         <h2 className="font-heading max-w-[26ch] text-4xl font-black tracking-tight md:text-5xl">
-          Two days, one finished render
+          <Balancer>Two days, one finished render</Balancer>
         </h2>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -174,6 +182,7 @@ export function CurriculumSection() {
     </section>
   );
 }
+
 export function InstructorSection() {
   const headingRef = React.useRef<HTMLSpanElement>(null);
   const [fontSize, setFontSize] = React.useState("");
@@ -200,18 +209,29 @@ export function InstructorSection() {
     };
   }, []);
 
-  const firstName = "Henry";
-  const lastName = "Ephraim";
+  const firstName = "Joseph";
+  const lastName = "Owonvwon";
+
+  const instructorBio = (
+    <p className="text-muted-foreground text-base xl:text-lg max-w-[40ch] text-pretty">
+      {firstName}&nbsp;is a 3D artist and animator with 5+ years of professional
+      experience in modeling and animation, including work at Glitch Studio and
+      one other international studio. He specializes in character animation,
+      visual storytelling, and body mechanics, working daily in Blender, Maya,
+      and After Effects. You&apos;ll learn the same workflow he uses on
+      professional projects.
+    </p>
+  );
 
   return (
     <section
       className="bg-background-lv1 py-20"
       style={{ "--heading-font-size": fontSize } as React.CSSProperties}
     >
-      <div className="container mx-auto grid relative grid-cols-12 gap-12 px-4">
+      <div className="container hidden lg:grid mx-auto relative grid-cols-12 gap-12 px-4">
         <div className="bg-muted/10 aspect-3/4 col-span-4 relative">
           <Image
-            src={"/images/course/profile.jpg"}
+            src={"/images/leaders/henry__.webp"}
             fill
             className="object-cover"
             alt={""}
@@ -219,7 +239,7 @@ export function InstructorSection() {
         </div>
 
         <div className="col-span-12 flex flex-col gap-4 md:col-span-8 justify-between relative">
-          <h2 className="font-heading text-4xl font-black tracking-tight md:text-6xl">
+          <h2 className="font-heading text-4xl font-black tracking-tight md:text-5xl">
             Meet Your Instructor
           </h2>
 
@@ -246,17 +266,37 @@ export function InstructorSection() {
                   </span>
                 </div>
 
-                <p className="text-muted-foreground text-base xl:text-lg max-w-[40ch] text-pretty">
-                  {firstName} is a 3D animator with 5+ years of professional
-                  experience in modeling and animation, including work at Glitch
-                  Studio and one other international studio. He specializes in
-                  character animation, visual storytelling, and body mechanics,
-                  working daily in Blender, Maya, and After Effects. You&apos;ll
-                  learn the same workflow he uses on professional projects.
-                </p>
+                {instructorBio}
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto lg:hidden flex flex-col gap-12 px-4">
+        <h2 className="font-heading text-4xl font-black tracking-tight md:text-6xl">
+          Meet Your Instructor
+        </h2>
+
+        <div className="flex flex-col gap-4">
+          <Image
+            // src={"/images/course/profile.jpg"}
+            src={"/images/leaders/henry__.webp"}
+            width={400}
+            height={400}
+            className="object-cover aspect-30/32"
+            alt={""}
+          />
+
+          <div className="font-heading font-semibold">
+            <Fit options={{ multiLine: false }}>
+              <span ref={headingRef} className="tracking-tighter">
+                {firstName} {lastName}
+              </span>
+            </Fit>
+          </div>
+
+          {instructorBio}
         </div>
       </div>
     </section>
@@ -376,10 +416,14 @@ export function LogisticsSection() {
 
         <dl className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
           {LOGISTICS.map((item) => (
-            <div key={item.label} className="flex flex-col gap-1">
-              <dt className="text-muted-foreground text-xs font-medium tracking-widest uppercase">
+            <div
+              key={item.label}
+              className="flex flex-row md:flex-col gap-4 items-start"
+            >
+              <dt className="text-muted-foreground text-xs min-w-[15ch] font-medium tracking-widest uppercase">
                 {item.label}
               </dt>
+
               <dd className="text-sm text-pretty">
                 {item.href ? (
                   <a
