@@ -223,13 +223,13 @@ function ApplyForm() {
   }
 
   return (
-    <CardContent>
-      <div className="max-w-[40ch] mt-8 flex flex-col gap-6 mb-12">
+    <CardContent className="py-8">
+      <div className="max-w-[40ch] flex flex-col gap-6 mb-12">
         <h2 className="font-heading text-4xl font-black tracking-tight">
           Apply for a seat
         </h2>
 
-        <p className="text-muted-foreground text-lg mt-3 max-w-md text-balance">
+        <p className="text-muted-foreground text-base md:text-lg mt-3 max-w-md text-balance">
           <span className="text-foreground text-balance">
             We are running low on seats.
           </span>{" "}
@@ -453,11 +453,13 @@ function ApplyForm() {
           />
 
           <Button
-            type="submit"
             size="lg"
+            type="submit"
             disabled={form.formState.isSubmitting}
           >
-            {form.formState.isSubmitting ? "Sending..." : "Apply for a seat"}
+            <span className="font-semibold! text-sm">
+              {form.formState.isSubmitting ? "Sending..." : "Secure a seat"}
+            </span>
           </Button>
         </form>
       </Form>
@@ -469,11 +471,11 @@ export function ApplySection() {
   const [closed] = React.useState(() => Date.now() > COURSE.applyDeadline);
 
   return (
-    <section id="apply" className="scanline-root scroll-mt-20 py-20">
-      <div className="scanline-container after:z-10! inset-0 absolute" />
+    <section id="apply" className="relative scroll-mt-20 py-20">
+      <div className="scanline-container after:z-10 inset-0 absolute" />
 
       <div className="container mx-auto flex flex-col items-center gap-8 px-2 text-center">
-        <Card className="w-full max-w-lg">
+        <Card className="w-full max-w-lg z-20">
           {closed ? (
             <CardContent className="flex flex-col gap-8">
               <p className="font-heading text-3xl font-black tracking-tight">

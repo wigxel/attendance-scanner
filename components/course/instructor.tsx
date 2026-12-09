@@ -30,8 +30,8 @@ export function InstructorSection() {
     };
   }, []);
 
-  const firstName = "Joseph";
-  const lastName = "Owonvwon";
+  const firstName = "Henry";
+  const lastName = "Ephraim";
 
   const instructorBio = (
     <p className="text-muted-foreground text-base xl:text-lg max-w-[40ch] text-pretty">
