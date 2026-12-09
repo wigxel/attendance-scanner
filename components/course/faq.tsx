@@ -47,12 +47,41 @@ const FAQ: ReadonlyArray<readonly [string, string]> = [
   ],
 ] as const;
 
+const SupportBox = (
+  <div className="border inline-flex justify-start">
+    <Image
+      src={"/images/leaders/joseph-owonvwon.webp"}
+      alt="Support Personnel"
+      width={200}
+      height={200}
+      className="object-cover size-20"
+    />
+
+    <div className="px-4 py-2 flex flex-col basis-10/12">
+      <p>Still need clarity?</p>
+      <p className="text-muted-foreground text-sm max-w-[30ch]">
+        Give us a{" "}
+        <a href="tel:+2347045565397" className="underline underline-offset-4">
+          Call
+        </a>{" "}
+        or <br /> send a message on{" "}
+        <a
+          href="https://wa.me/2347045565397"
+          className="underline underline-offset-4"
+        >
+          WhatsApp
+        </a>
+      </p>
+    </div>
+  </div>
+);
+
 export function FaqSection() {
   return (
     <section className="py-20">
       <div className="container mx-auto flex flex-col md:flex-row gap-10 px-4">
         <div className="basis-2/5 flex justify-between items-start flex-col">
-          <div className="sticky pb-[20svh] top-[calc(1rem+var(--header-height))] flex flex-col gap-12">
+          <div className="sticky lg:pb-[20svh] top-[calc(1rem+var(--header-height))] flex flex-col gap-8 md:gap-12">
             <h2 className="font-heading text-4xl max-w-md font-black tracking-tight md:text-5xl">
               <Balancer>Answers to your questions</Balancer>
             </h2>
@@ -63,35 +92,7 @@ export function FaqSection() {
             </p>
           </div>
 
-          <div className="border inline-flex justify-start">
-            <Image
-              src={"/images/leaders/joseph-owonvwon.webp"}
-              alt="Support Personnel"
-              width={200}
-              height={200}
-              className="object-cover size-20"
-            />
-
-            <div className="px-4 py-2 flex flex-col basis-10/12">
-              <p>Still need clarity?</p>
-              <p className="text-muted-foreground text-sm max-w-[30ch]">
-                Give us a{" "}
-                <a
-                  href="tel:+2347045565397"
-                  className="underline underline-offset-4"
-                >
-                  Call
-                </a>{" "}
-                or <br /> send a message on{" "}
-                <a
-                  href="https://wa.me/2347045565397"
-                  className="underline underline-offset-4"
-                >
-                  WhatsApp
-                </a>
-              </p>
-            </div>
-          </div>
+          <div className="hidden md:block">{SupportBox}</div>
         </div>
 
         <Accordion type="single" collapsible className="w-full basis-2/3">
@@ -106,6 +107,8 @@ export function FaqSection() {
             </AccordionItem>
           ))}
         </Accordion>
+
+        <div className="flex md:hidden *:flex-1">{SupportBox}</div>
       </div>
     </section>
   );

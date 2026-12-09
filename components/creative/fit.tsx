@@ -4,6 +4,10 @@ import { Slot } from "@radix-ui/react-slot";
 import fitty from "fitty";
 import { useEffect, useRef } from "react";
 
+type ChangeEvent = {
+  fontSize: string;
+};
+
 interface FitProps {
   children: React.ReactNode;
   options?: {
@@ -12,19 +16,45 @@ interface FitProps {
     multiLine?: boolean;
     observeMutations?: MutationObserverInit;
   };
+  onChange?: (event: ChangeEvent) => void;
 }
 
-export function Fit({ children, options }: FitProps) {
+export function Fit({ children, options, onChange }: FitProps) {
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (ref.current) {
       ref.current.classList.remove("invisible");
+
+      let observer: MutationObserver | undefined;
+
+      if (onChange) {
+        observer = new MutationObserver((mutations) => {
+          mutations.forEach((mutation) => {
+            if (
+              mutation.type === "attributes" &&
+              mutation.attributeName === "style"
+            ) {
+              const target = mutation.target as HTMLElement;
+              onChange?.({ fontSize: target.style.fontSize });
+            }
+          });
+        });
+
+        observer.observe(ref.current, {
+          attributes: true,
+          attributeFilter: ["style"],
+        });
+      }
+
       const instance = fitty(ref.current, options);
 
-      return () => instance.unsubscribe();
+      return () => {
+        observer?.disconnect();
+        instance.unsubscribe();
+      };
     }
-  }, [options]);
+  }, [options, onChange]);
 
   return (
     <Slot ref={ref} className="invisible">

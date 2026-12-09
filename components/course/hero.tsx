@@ -10,7 +10,7 @@ export function CourseHero() {
     <section className="bg-background relative overflow-hidden">
       <div className="bg-background-lv1 absolute inset-0" />
 
-      <div className="container mx-auto relative grid items-center grid-cols-12 gap-5 px-4 pt-28 pb-20 md:pt-36">
+      <div className="container mx-auto relative grid items-center grid-cols-12 gap-5 px-4 pt-16 pb-20 md:pt-36">
         <div className="relative order-1 col-span-12 md:order-2 md:col-span-6 lg:col-span-7 md:pl-8">
           <div className="relative mx-auto aspect-3/4 w-full rounded-2xl overflow-hidden md:max-w-lg">
             <video
