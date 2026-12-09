@@ -15,13 +15,22 @@ export function CourseHero() {
           <div className="relative mx-auto aspect-3/4 w-full rounded-2xl overflow-hidden md:max-w-lg">
             <video
               className="h-full w-full object-cover"
-              src="/images/course/fosa-product-animation.webm"
               poster="/images/course/fosa-fan-detail.jpg"
               autoPlay
               muted
               loop
               playsInline
-            />
+              preload="auto"
+            >
+              <source
+                src="/images/course/fosa-product-animation.webm"
+                type="video/webm"
+              />
+              <source
+                src="/images/course/fosa-product-animation.mp4"
+                type="video/mp4"
+              />
+            </video>
           </div>
         </div>
 
