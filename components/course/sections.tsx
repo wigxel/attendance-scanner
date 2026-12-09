@@ -111,7 +111,7 @@ export function WorkSection() {
 
         <div className="grid md:grid-cols-3">
           <div></div>
-          <div className="text-3xl md:text-4xl font-semibold col-span-2 text-muted-foreground">
+          <div className="text-[1.25rem] leading-8 font-semibold tracking-[-0.01em] md:text-4xl md:leading-10 md:tracking-normal col-span-2 text-muted-foreground">
             <p>
               Over two days, you&apos;ll go from opening Blender to presenting a
               finished campaign animation, and you&apos;ll do it by building,
@@ -211,7 +211,7 @@ export function InstructorSection() {
       <div className="container mx-auto grid relative grid-cols-12 gap-12 px-4">
         <div className="bg-muted/10 aspect-3/4 col-span-4 relative">
           <Image
-            src={"/images/leaders/henry__.webp "}
+            src={"/images/course/profile.jpg"}
             fill
             className="object-cover"
             alt={""}
