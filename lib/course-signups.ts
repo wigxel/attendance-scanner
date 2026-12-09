@@ -8,7 +8,7 @@ export const COURSE = {
   title: "Product Campaign Animation in an AI Age",
   dates: "Mon 21 – Tue 22 Dec, 2026",
   time: "10:00 – 16:00 daily",
-  venue: "InSpace HQ, 71 Rumuokuta Road, Mgbuoba, Port Harcourt",
+  venue: "InSpace HQ, 71 Rumuokuta Road, SAMSUNG Plaza, Mgbuoba, Port Harcourt",
   mapUrl:
     "https://www.google.com/maps/search/?api=1&query=71%20Rumuokuta%20Road%20Mgbuoba%20Obio%2FAkpor%20Port%20Harcourt",
   physicalSeats: 20,
