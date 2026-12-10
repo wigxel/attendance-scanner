@@ -11,12 +11,15 @@ const PUSH_BATCH = 20;
 
 const ALERT_TITLES: Record<string, string> = {
   temperature_breach: "Temperature anomaly",
+  stale_feed: "Sensor feed stale",
+  stale_feed_recovered: "Sensor feed recovered",
 };
 
 type AlertRow = {
   _id: string;
   type: string;
   detail: string;
+  severity?: string;
 };
 
 export const deliverTemperatureAlerts = internalAction({
@@ -42,6 +45,14 @@ export const deliverTemperatureAlerts = internalAction({
         title: ALERT_TITLES[alert.type] ?? alert.type,
         body: alert.detail,
         url: "/admin/environment",
+        // alerts table stores severity as a free string; narrow to the
+        // union notifications.send accepts
+        severity:
+          alert.severity === "info" ||
+          alert.severity === "warning" ||
+          alert.severity === "critical"
+            ? alert.severity
+            : undefined,
         // markNotified is the real dedupe; this keeps a re-run from double-queuing
         dedupeKey: `room-alert:${alert._id}`,
       });
