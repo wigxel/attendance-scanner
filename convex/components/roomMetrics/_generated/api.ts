@@ -13,6 +13,7 @@ import type * as backfill from "../backfill.js";
 import type * as crons from "../crons.js";
 import type * as index from "../index.js";
 import type * as lib from "../lib.js";
+import type * as stale from "../stale.js";
 
 import type {
   ApiFromModules,
@@ -27,6 +28,7 @@ const fullApi: ApiFromModules<{
   crons: typeof crons;
   index: typeof index;
   lib: typeof lib;
+  stale: typeof stale;
 }> = anyApi as any;
 
 /**
