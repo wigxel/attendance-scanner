@@ -309,7 +309,21 @@ export const myChecklist = query({
       .query("kpiInstances")
       .withIndex("by_date", (q) => q.eq("date", todayKey))
       .collect();
-    for (const instance of instances) {
+    // Carried-over tasks (e.g. the welcome gift) stay on the checklist past
+    // their date until completed; drop the ones this caller already did.
+    const allCarried = await ctx.db
+      .query("kpiInstances")
+      .filter((q) => q.eq(q.field("carryOver"), true))
+      .collect();
+    const carried = [];
+    for (const inst of allCarried) {
+      if (inst.date === todayKey) continue;
+      if (await findInstanceCompletion(ctx, inst._id, inst.date, callerId)) {
+        continue;
+      }
+      carried.push(inst);
+    }
+    for (const instance of [...instances, ...carried]) {
       const completion = await findInstanceCompletion(
         ctx,
         instance._id,
@@ -358,7 +372,8 @@ export const toggleCheck = mutation({
     if (args.instanceId) {
       const instance = await ctx.db.get("kpiInstances", args.instanceId);
       if (!instance) throw new Error("KPI not found.");
-      if (instance.date !== dayKeyOf(lagosDay(now))) {
+      // Carried-over tasks never expire — the customer already earned them.
+      if (instance.date !== dayKeyOf(lagosDay(now)) && !instance.carryOver) {
         throw new Error("This KPI has expired.");
       }
       const existing = await findInstanceCompletion(
@@ -463,7 +478,7 @@ type ClassifyFields = {
 // snapshot exists, so renamed/deleted items drift. Add a per-day checklist
 // snapshot table if that ever matters.
 export function classifyItem(
-  item: ClassifyFields | null,
+  item: (ClassifyFields & { carryOver?: boolean }) | null,
   completed: boolean,
   date: string,
   todayKey: string,
@@ -472,6 +487,8 @@ export function classifyItem(
   if (date >= todayKey) return "pending";
   // null item = kpiInstances row; its date is the hard due point.
   if (item === null) return "missed";
+  // Carried-over instances are still completable, never missed.
+  if (item.carryOver) return "pending";
   if (item.dueWeekday !== undefined || item.dueMonthDay !== undefined) {
     return "missed";
   }
@@ -578,7 +595,12 @@ export const staffLog = query({
           kind: "instance",
           title: inst.title,
           points: inst.points,
-          status: classifyItem(null, completedAt !== undefined, date, todayKey),
+          status: classifyItem(
+            inst.carryOver ? { carryOver: true } : null,
+            completedAt !== undefined,
+            date,
+            todayKey,
+          ),
           completedAt: completedAt ?? null,
         });
       }
@@ -708,19 +730,56 @@ const dynamicTemplates = {
   },
 };
 
-export type DynamicEvent = { kind: "first-visit"; userId: string };
+const WELCOME_GIFT_POINTS = 5;
 
-export const dynamicEventValidator = v.object({
-  kind: v.literal("first-visit"),
-  userId: v.string(),
-});
+export type DynamicEvent =
+  | { kind: "first-visit"; userId: string }
+  | { kind: "first-full-payment"; userId: string };
+
+export const dynamicEventValidator = v.union(
+  v.object({
+    kind: v.literal("first-visit"),
+    userId: v.string(),
+  }),
+  v.object({
+    kind: v.literal("first-full-payment"),
+    userId: v.string(),
+  }),
+);
 
 /** Dispatcher for event-triggered KPIs. Add a case + template per trigger. */
 export async function spawnDynamicKpis(
   ctx: MutationCtx,
   event: DynamicEvent,
 ): Promise<void> {
-  if (event.kind !== "first-visit") return;
+  const profile = await ctx.db
+    .query("profile")
+    .withIndex("by_user_id", (q) => q.eq("id", event.userId))
+    .first();
+  const fullName = profile && `${profile.firstName} ${profile.lastName}`.trim();
+  const name = fullName || "our guest";
+
+  if (event.kind === "first-full-payment") {
+    // Once per customer, ever: one lookup across all dates. kpiInstances is
+    // small (a handful of staff tasks per day), so a scan beats an index.
+    // ponytail: add a by-customerId index if the table grows past ~10k.
+    const alreadyGifted = await ctx.db
+      .query("kpiInstances")
+      .filter((q) => q.eq(q.field("customerId"), event.userId))
+      .filter((q) => q.eq(q.field("carryOver"), true))
+      .first();
+    if (alreadyGifted) return;
+
+    await ctx.db.insert("kpiInstances", {
+      title: `Give ${name} their welcome gift`,
+      customerId: event.userId,
+      points: WELCOME_GIFT_POINTS,
+      date: dayKeyOf(lagosDay(Date.now())),
+      createdAt: Date.now(),
+      carryOver: true,
+    });
+    return;
+  }
 
   const visits = await ctx.db
     .query("daily_register")
@@ -736,12 +795,6 @@ export async function spawnDynamicKpis(
     .first();
   if (alreadySpawned) return;
 
-  const profile = await ctx.db
-    .query("profile")
-    .withIndex("by_user_id", (q) => q.eq("id", event.userId))
-    .first();
-  const fullName = profile && `${profile.firstName} ${profile.lastName}`.trim();
-  const name = fullName || "our guest";
   const firstVisitAccess = visits[0].access as VisitAccess;
   const earnedFreeDrink =
     firstVisitAccess.kind === "paid" && firstVisitAccess.planId !== "hourly";

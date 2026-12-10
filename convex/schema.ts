@@ -290,6 +290,8 @@ const kpiInstances = defineTable({
   /** Lagos yyyy-MM-dd; completable that day only. */
   date: v.string(),
   createdAt: v.number(),
+  /** Survives past its date until completed (e.g. the welcome gift). */
+  carryOver: v.optional(v.boolean()),
 }).index("by_date", ["date"]);
 
 // Browser web-push subscriptions (PWA). One row per browser endpoint;

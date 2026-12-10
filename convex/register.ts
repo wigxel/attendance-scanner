@@ -331,6 +331,14 @@ export const updateTodaysRegisterAccess = mutation({
       },
     });
 
+    // A full (non-hourly) payment can be the customer's first ever — the
+    // welcome-gift spawn dedupes itself, so re-recording a plan is harmless.
+    if (updated.kind === "paid" && updated.planId !== "hourly") {
+      await ctx.scheduler.runAfter(0, internal.kpis.onDynamicEvent, {
+        event: { kind: "first-full-payment", userId: args.userId },
+      });
+    }
+
     return "success" as const;
   },
 });
