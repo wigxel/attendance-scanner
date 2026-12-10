@@ -5,7 +5,7 @@
  */
 export const COURSE = {
   slug: "3d-crash-course",
-  title: "Product Campaign Animation in an AI Age",
+  title: "Product Campaign Animation with AI",
   dates: "Mon 21 – Tue 22 Dec, 2026",
   time: "10:00 – 16:00 daily",
   venue: "InSpace HQ, 71 Rumuokuta Road, SAMSUNG Plaza, Mgbuoba, Port Harcourt",

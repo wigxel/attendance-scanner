@@ -15,19 +15,28 @@ export function CourseHero() {
           <div className="relative mx-auto aspect-3/4 w-full rounded-2xl overflow-hidden md:max-w-lg">
             <video
               className="h-full w-full object-cover"
-              src="/images/course/fosa-product-animation.webm"
               poster="/images/course/fosa-fan-detail.jpg"
               autoPlay
               muted
               loop
               playsInline
-            />
+              preload="auto"
+            >
+              <source
+                src="/images/course/fosa-product-animation.webm"
+                type="video/webm"
+              />
+              <source
+                src="/images/course/fosa-product-animation.mp4"
+                type="video/mp4"
+              />
+            </video>
           </div>
         </div>
 
         <div className="order-2 col-span-12 flex flex-col gap-6 md:order-1 md:col-span-6 lg:col-span-5">
           <h1 className="font-heading text-[2.5rem] font-black leading-none tracking-[-0.03em] md:text-6xl md:tracking-tighter">
-            <Balancer>AI Forward Product Campaign Animation</Balancer>
+            <Balancer>Product Campaign Animation with AI</Balancer>
           </h1>
 
           <p className="text-base font-thin leading-5 text-pretty max-w-[40ch] md:text-lg md:leading-7">

@@ -17,8 +17,10 @@ export default clerkMiddleware(async (auth, req) => {
 
 export const config = {
   matcher: [
-    // Skip Next.js internals and all static files, unless found in search params
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    // Skip Next.js internals and all static files, unless found in search params.
+    // Media extensions must be listed here or Clerk protects them and the
+    // request is rewritten to /404 for signed-out visitors.
+    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|avif|png|gif|svg|ico|csv|docx?|xlsx?|zip|pdf|webmanifest|webm|mp4|m4v|mov|ogv|ogg|mp3|wav|lottie|ttf|woff2?)).*)",
     // Always run for API routes
     "/(api|trpc)(.*)",
   ],
