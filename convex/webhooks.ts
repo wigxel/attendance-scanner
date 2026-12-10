@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, query } from "./_generated/server";
 
@@ -136,6 +137,14 @@ export const onPaystackChargeSuccess = internalMutation({
     for (const bookedSeat of bookedSeats) {
       await ctx.db.patch(bookedSeat._id, {
         status: "confirmed",
+      });
+    }
+
+    // A full (non-hourly) Paystack booking can be the customer's first ever
+    // full payment — the welcome-gift spawn dedupes itself.
+    if (bookingDoc.planKey && bookingDoc.planKey !== "hourly") {
+      await ctx.scheduler.runAfter(0, internal.kpis.onDynamicEvent, {
+        event: { kind: "first-full-payment", userId: bookingDoc.userId },
       });
     }
 

@@ -732,6 +732,92 @@ describe("onDynamicEvent", () => {
   });
 });
 
+describe("welcome gift (first full payment)", () => {
+  it("spawns a carried-over gift task naming the customer", async () => {
+    vi.setSystemTime(NOON);
+    const t = convexTest(schema, modules);
+    await seedVisit(t, "cust-1", "James");
+
+    await t.mutation(internal.kpis.onDynamicEvent, {
+      event: { kind: "first-full-payment", userId: "cust-1" },
+    });
+
+    const rows = await t.run(async (ctx) =>
+      ctx.db.query("kpiInstances").collect(),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      customerId: "cust-1",
+      date: TODAY,
+      points: 5,
+      carryOver: true,
+    });
+    expect(rows[0].title).toBe("Give James Doe their welcome gift");
+  });
+
+  it("spawns at most one gift per customer, ever", async () => {
+    vi.setSystemTime(NOON);
+    const t = convexTest(schema, modules);
+    await seedVisit(t, "cust-1", "James");
+
+    await t.mutation(internal.kpis.onDynamicEvent, {
+      event: { kind: "first-full-payment", userId: "cust-1" },
+    });
+    // A second full payment on a later visit must not re-gift.
+    vi.setSystemTime(new Date(NOON.getTime() + 3 * 24 * 60 * 60 * 1000));
+    await t.mutation(internal.kpis.onDynamicEvent, {
+      event: { kind: "first-full-payment", userId: "cust-1" },
+    });
+
+    const rows = await t.run(async (ctx) =>
+      ctx.db.query("kpiInstances").collect(),
+    );
+    expect(rows).toHaveLength(1);
+  });
+
+  it("stays on the checklist and completable after the day closes", async () => {
+    vi.setSystemTime(NOON);
+    const { t, mgr1 } = await setupTwoUsers();
+    await seedVisit(t, "cust-1", "James");
+    await t.mutation(internal.kpis.onDynamicEvent, {
+      event: { kind: "first-full-payment", userId: "cust-1" },
+    });
+    const inst = await t.run(async (ctx) =>
+      ctx.db.query("kpiInstances").first(),
+    );
+    if (!inst) throw new Error("setup failed: no instance");
+
+    vi.setSystemTime(new Date(NOON.getTime() + 24 * 60 * 60 * 1000));
+
+    const list = await mgr1.query(api.kpis.myChecklist, {});
+    expect(list.filter((e) => e.kind === "priority")).toHaveLength(1);
+
+    expect(
+      await mgr1.mutation(api.kpis.toggleCheck, { instanceId: inst._id }),
+    ).toEqual({ checked: true });
+  });
+
+  it("logs an uncompleted gift as pending, not missed", async () => {
+    vi.setSystemTime(NOON);
+    const { t, mgr1 } = await setupTwoUsers();
+    await seedVisit(t, "cust-1", "James");
+    await t.mutation(internal.kpis.onDynamicEvent, {
+      event: { kind: "first-full-payment", userId: "cust-1" },
+    });
+
+    vi.setSystemTime(new Date(NOON.getTime() + 24 * 60 * 60 * 1000));
+    const log = await mgr1.query(api.kpis.staffLog, {
+      userId: "mgr-1",
+      from: TODAY,
+      to: TODAY,
+    });
+    const gift = log.days[0].items.find((i) =>
+      i.title.includes("welcome gift"),
+    );
+    expect(gift).toMatchObject({ status: "pending" });
+  });
+});
+
 describe("priority instances", () => {
   it("checks, undoes and locks like routine KPIs", async () => {
     vi.setSystemTime(NOON);
