@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { format, parseISO } from "date-fns";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { PaymentHistorySection } from "@/components/inventory/payment-history-section";
 import { RecordPaymentDialog } from "@/components/inventory/record-payment-dialog";
@@ -18,12 +18,20 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { api } from "@/convex/_generated/api";
 import type { Receivable, SaleSummary } from "@/convex/inventory";
 import { usePrivilege } from "@/hooks/usePrivilege";
 import { useTrackOpen } from "@/hooks/useTrackOpen";
 import { track } from "@/lib/analytics";
-import { formatKobo } from "@/lib/currency.helpers";
+import { formatKobo, formatKoboPlain } from "@/lib/currency.helpers";
 import { getErrorMessage } from "@/lib/error.helpers";
 import { SaleStatusBadge } from "./sale-columns";
 
@@ -42,7 +50,7 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
   const reverseSalePayment = useMutation(api.inventory.reverseSalePayment);
   const { valid: canManage } = usePrivilege("inventory:manage");
 
-  // The dialog is bound to one sale at a time; the section's trigger opens it.
+  // The dialog is bound to one sale at a time; the row's trigger opens it.
   const [paymentSale, setPaymentSale] = useState<SaleSummary | null>(null);
   useTrackOpen("inventory_customer_debt_viewed", customer !== null, {
     customer_id: customerId || undefined,
@@ -82,6 +90,17 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
     }
   };
 
+  // One flattened money log across all the customer's unpaid sales; each row
+  // is labelled with its sale's date so payments stay attributable.
+  const unpaid = sales ?? [];
+  const allPayments = unpaid.flatMap((sale) => sale.payments);
+  const saleLabels = Object.fromEntries(
+    unpaid.map((sale) => [
+      sale._id,
+      format(new Date(sale.occurredAt), "d MMM yyyy"),
+    ]),
+  );
+
   return (
     <>
       <Sheet
@@ -91,7 +110,7 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
           onOpenChange(open);
         }}
       >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
           <SheetHeader>
             <SheetTitle>Customer debt</SheetTitle>
             <SheetDescription className="max-w-[40ch]">
@@ -102,9 +121,6 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
           <div className="space-y-6 px-4 pb-8">
             {customer ? (
               <>
-                {/* ponytail: sale rows repeat inside the one data table; fine
-                    for a handful of unpaid sales — swap in a sales table if
-                    lists grow */}
                 <DataList>
                   <DataList.Item label="Customer">
                     {customer.customerName ?? "Deleted customer"}
@@ -119,40 +135,82 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
                       ? `${formatKobo(customer.overdueKobo)} · ${customer.daysOverdue} ${customer.daysOverdue === 1 ? "day" : "days"} late`
                       : "—"}
                   </DataList.Item>
-
-                  {(sales ?? []).map((sale) => (
-                    <Fragment key={sale._id}>
-                      <DataList.Item label="Date" className="whitespace-nowrap">
-                        {new Date(sale.occurredAt).toLocaleDateString("en-NG", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </DataList.Item>
-
-                      <DataList.Item label="Due date">
-                        {sale.dueDate
-                          ? format(parseISO(sale.dueDate), "d MMM yyyy")
-                          : "—"}
-                      </DataList.Item>
-
-                      <DataList.Item label="Status">
-                        <SaleStatusBadge status={sale.status} />
-                      </DataList.Item>
-
-                      <DataList.Item
-                        label="Balance due"
-                        className="tabular-nums"
-                      >
-                        {formatKobo(sale.outstandingKobo)}
-                      </DataList.Item>
-
-                      <DataList.Item label="Total" className="tabular-nums">
-                        {formatKobo(sale.totalKobo)}
-                      </DataList.Item>
-                    </Fragment>
-                  ))}
                 </DataList>
+
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Due date</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">
+                          Balance due (₦)
+                        </TableHead>
+                        <TableHead className="text-right">Total (₦)</TableHead>
+                        <TableHead />
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {(sales ?? []).map((sale) => (
+                        <TableRow key={sale._id}>
+                          <TableCell className="whitespace-nowrap">
+                            {new Date(sale.occurredAt).toLocaleDateString(
+                              "en-NG",
+                              {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              },
+                            )}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {sale.dueDate
+                              ? format(parseISO(sale.dueDate), "d MMM yyyy")
+                              : "—"}
+                          </TableCell>
+                          <TableCell>
+                            <SaleStatusBadge status={sale.status} />
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatKoboPlain(sale.outstandingKobo)}
+                          </TableCell>
+                          <TableCell className="text-right tabular-nums">
+                            {formatKoboPlain(sale.totalKobo)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                onClick={() => setPaymentSale(sale)}
+                              >
+                                Record
+                              </Button>
+                              {canManage ? (
+                                <ConfirmAction
+                                  title={`Write off ${formatKobo(sale.outstandingKobo)}?`}
+                                  description="That money stops counting as owed."
+                                  confirmLabel="Write off"
+                                  onConfirm={() => handleWriteOff(sale)}
+                                >
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="xs"
+                                  >
+                                    Write off
+                                  </Button>
+                                </ConfirmAction>
+                              ) : null}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
 
                 <Separator />
               </>
@@ -164,31 +222,12 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
               ) : sales.length === 0 ? (
                 <p className="text-sm text-muted-foreground">All settled up.</p>
               ) : (
-                sales.map((sale, index) => (
-                  <Fragment key={sale._id}>
-                    {index > 0 ? <Separator /> : null}
-                    <PaymentHistorySection
-                      payments={sale.payments}
-                      canManage={canManage}
-                      onReverse={handleReverse}
-                      onRecordPayment={() => setPaymentSale(sale)}
-                    />
-                    {canManage ? (
-                      <div className="flex flex-wrap gap-2">
-                        <ConfirmAction
-                          title={`Write off ${formatKobo(sale.outstandingKobo)}?`}
-                          description="That money stops counting as owed."
-                          confirmLabel="Write off"
-                          onConfirm={() => handleWriteOff(sale)}
-                        >
-                          <Button type="button" variant="outline" size="sm">
-                            Write off
-                          </Button>
-                        </ConfirmAction>
-                      </div>
-                    ) : null}
-                  </Fragment>
-                ))
+                <PaymentHistorySection
+                  payments={allPayments}
+                  canManage={canManage}
+                  onReverse={handleReverse}
+                  saleLabels={saleLabels}
+                />
               )}
             </div>
           </div>
