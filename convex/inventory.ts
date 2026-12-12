@@ -1069,15 +1069,20 @@ export const saleFormData = query({
     );
 
     return {
-      products: productDocs.map((product) => ({
-        productId: product._id,
-        name: product.name,
-        sku: product.sku,
-        sellPriceKobo: product.sellPriceKobo,
-        baseUnitId: product.baseUnitId,
-        stockQty: stockQtyByProduct.get(product._id) ?? 0,
-        units: unitsFor(product),
-      })),
+      products: productDocs
+        // The till only sells what is on the shelf at a set price; the
+        // stock screen still shows the rest.
+        .filter((product) => product.sellPriceKobo !== undefined)
+        .map((product) => ({
+          productId: product._id,
+          name: product.name,
+          sku: product.sku,
+          sellPriceKobo: product.sellPriceKobo,
+          baseUnitId: product.baseUnitId,
+          stockQty: stockQtyByProduct.get(product._id) ?? 0,
+          units: unitsFor(product),
+        }))
+        .filter((product) => product.stockQty > 0),
     };
   },
 });

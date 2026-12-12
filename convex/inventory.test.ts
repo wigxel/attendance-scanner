@@ -177,7 +177,7 @@ describe("inventory host boundary", () => {
     expect(stockLevel.quantity).toBe(95);
   });
 
-  it("reports zero stock on the sale form for a product with no movements", async () => {
+  it("hides stockless and unpriced products from the sale form", async () => {
     const t = convexTest(schema, modules);
     await seedAcl(t, true);
     const admin = t.withIdentity({ profile_id: "admin-user" });
@@ -185,14 +185,59 @@ describe("inventory host boundary", () => {
     const unitId = await admin.mutation(api.inventory.createUnit, {
       name: "pack",
     });
+    // No price and no movements: invisible at the till either way.
     await admin.mutation(api.inventory.createProduct, {
       name: "Malt",
       baseUnitId: unitId,
     });
+    // In stock but no price set: still not sellable, so hidden.
+    const unpriced = await admin.mutation(api.inventory.createProduct, {
+      name: "Tofu",
+      baseUnitId: unitId,
+    });
+    await admin.mutation(api.inventory.recordMovement, {
+      productId: unpriced,
+      kind: "restock",
+      quantity: 4,
+      note: "Delivery",
+    });
+    // Priced but sold down to zero: hidden at the till.
+    const stockless = await admin.mutation(api.inventory.createProduct, {
+      name: "Chin Chin",
+      baseUnitId: unitId,
+      sellPriceKobo: 500,
+    });
+    await admin.mutation(api.inventory.recordMovement, {
+      productId: stockless,
+      kind: "restock",
+      quantity: 4,
+      note: "Delivery",
+    });
+    await admin.mutation(api.inventory.recordMovement, {
+      productId: stockless,
+      kind: "usage",
+      quantity: 4,
+    });
+    const sellable = await admin.mutation(api.inventory.createProduct, {
+      name: "Rice",
+      baseUnitId: unitId,
+      sellPriceKobo: 100000,
+    });
+    await admin.mutation(api.inventory.recordMovement, {
+      productId: sellable,
+      kind: "restock",
+      quantity: 4,
+      note: "Delivery",
+    });
 
-    const [product] = (await admin.query(api.inventory.saleFormData, {}))
+    const products = (await admin.query(api.inventory.saleFormData, {}))
       .products;
-    expect(product.stockQty).toBe(0);
+    expect(products.map((product) => product.name)).toEqual(["Rice"]);
+
+    // The stock screen still shows everything the till hides, Malt
+    // included at quantity 0.
+    const levels = await admin.query(api.inventory.stockLevels, {});
+    expect(levels).toHaveLength(4);
   });
 
   it("rejects stock entry without inventory:manage", async () => {
