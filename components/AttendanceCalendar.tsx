@@ -10,6 +10,7 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion as m } from "motion/react";
+import { createContext, useContext, useState } from "react";
 import { createStore, useStore } from "zustand";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
@@ -21,43 +22,50 @@ interface StoreState {
   setMonth: (month: Date) => void;
 }
 
-const store = createStore<StoreState>((setter) => ({
-  month: new Date(),
-  setMonth: (month: Date) => {
-    setter({ month });
-  },
-}));
+const createMonthStore = () =>
+  createStore<StoreState>((setter) => ({
+    month: new Date(),
+    setMonth: (month: Date) => {
+      setter({ month });
+    },
+  }));
+
+// One store per user, not one per module. A module-level store is shared by
+// every SSR request on the server, so one member's month navigation leaks
+// into the next member's server HTML — and the server's stale month vs the
+// client's current month hydration-fails as React error #418 (args[]=HTML).
+const MonthStoreContext = createContext<ReturnType<
+  typeof createMonthStore
+> | null>(null);
+
+function useMonthStore() {
+  const store = useContext(MonthStoreContext);
+  if (!store) {
+    throw new Error("useMonthStore requires an <AttendanceCalendar> ancestor");
+  }
+  return useStore(store);
+}
 
 export function AttendanceCalendar() {
+  const [store] = useState(createMonthStore);
   const { setMonth, month } = useStore(store);
 
   // Fetch attendance data for the selected month
-  const attendanceDays = useAttendanceList();
+  const attendanceDays = useAttendanceList(month);
   const parsed_dates = attendanceDays.map((record) =>
     parseISO(record.timestamp),
   );
 
   return (
-    <section className="space-y-4">
-      <DateCalendar days={parsed_dates} month={month} setMonth={setMonth} />
-
-      {/*<p className="text-sm inline-flex justify-center gap-2 text-muted-foreground -mt-4 p-2 w-full rounded-xl items-center px-3">
-        <InfoIcon size={18} className="opacity-50" />
-        <span>
-          You are{" "}
-          <span className="font-semibold">
-            {20 - attendanceDays.length} days
-          </span>{" "}
-          away from getting <span className="font-semibold">2 days</span> free
-          this month
-        </span>
-      </p>*/}
-    </section>
+    <MonthStoreContext.Provider value={store}>
+      <section className="space-y-4">
+        <DateCalendar days={parsed_dates} month={month} setMonth={setMonth} />
+      </section>
+    </MonthStoreContext.Provider>
   );
 }
 
-function useAttendanceList() {
-  const { month } = useStore(store);
+function useAttendanceList(month: Date) {
   const { data: profile } = useProfile();
 
   return (
@@ -70,8 +78,8 @@ function useAttendanceList() {
 }
 
 export function CalendarCaption() {
-  const { month, setMonth } = useStore(store);
-  const list = useAttendanceList();
+  const { month, setMonth } = useMonthStore();
+  const list = useAttendanceList(month);
 
   // Function to navigate to previous month
   const previousMonth = () => {
