@@ -40,17 +40,36 @@ const NETWORK_ERROR_VALUES = new Set([
   "The Internet connection appears to be offline.",
 ]);
 
+// Browsers mask cross-origin script errors as these strings. They carry no
+// message detail and (for cross-origin failures) no stack frames, so they are
+// impossible to act on — the app cannot see what broke, and cannot fix it.
+const CROSS_ORIGIN_MASKED_VALUES = new Set([
+  "Script error.",
+  "Script error",
+  "Permission denied to access object",
+]);
+
+function hasStackFrames(entry: unknown): boolean {
+  if (entry === null || typeof entry !== "object") return false;
+  const frames = (entry as { stack?: { frames?: unknown[] } }).stack?.frames;
+  return Array.isArray(frames) && frames.length > 0;
+}
+
 export function dropNetworkNoiseExceptions(
   event: CaptureResult | null,
 ): CaptureResult | null {
   if (event?.event !== "$exception") return event;
   const list = event.properties?.$exception_list;
   if (!Array.isArray(list) || list.length === 0) return event;
-  const allNetwork = list.every(
-    (entry) =>
-      entry !== null &&
-      typeof entry === "object" &&
-      NETWORK_ERROR_VALUES.has(String(entry.value)),
+  const isOneOf = (entry: unknown, values: Set<string>): boolean =>
+    entry !== null &&
+    typeof entry === "object" &&
+    values.has(String((entry as { value?: unknown }).value));
+  const allNetwork = list.every((entry) =>
+    isOneOf(entry, NETWORK_ERROR_VALUES),
   );
-  return allNetwork ? null : event;
+  const allMasked =
+    list.every((entry) => isOneOf(entry, CROSS_ORIGIN_MASKED_VALUES)) &&
+    !list.some(hasStackFrames);
+  return allNetwork || allMasked ? null : event;
 }
