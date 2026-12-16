@@ -7,7 +7,7 @@ import type {
   RoomMetricsReading,
 } from "../types/room-metrics";
 import { components } from "./_generated/api";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 
 // Public surface for roomMetrics. Storage and aggregation live in the
 // roomMetrics component (convex/components/roomMetrics); these wrappers
@@ -106,5 +106,14 @@ export const acknowledge = mutation({
   args: { alertId: v.string() },
   handler: async (ctx, args): Promise<void> => {
     await ctx.runMutation(components.roomMetrics.alerts.acknowledge, args);
+  },
+});
+
+// Internal wrapper so the app-level cron can reach the component's
+// stale-feed watchdog: crons.ts only accepts current-component references.
+export const checkStaleFeed = internalMutation({
+  args: {},
+  handler: async (ctx): Promise<void> => {
+    await ctx.runMutation(components.roomMetrics.stale.checkStaleFeed, {});
   },
 });

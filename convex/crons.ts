@@ -1,5 +1,5 @@
 import { cronJobs } from "convex/server";
-import { api, components, internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 
 const crons = cronJobs();
 
@@ -34,7 +34,7 @@ crons.interval(
 crons.interval(
   "check stale sensor feed",
   { minutes: 2 },
-  components.roomMetrics.stale.checkStaleFeed,
+  internal.roomMetrics.checkStaleFeed,
   {},
 );
 
