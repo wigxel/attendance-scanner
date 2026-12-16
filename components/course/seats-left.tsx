@@ -14,8 +14,21 @@ const CAPACITY: Record<Mode, number> = {
   virtual: COURSE.virtualSeats,
 };
 
-// Evaluated once per page load; the server rejects late applications anyway.
-const APPLICATIONS_CLOSED = Date.now() > COURSE.applyDeadline;
+// Evaluated after mount only: at build time (prerender) Date.now() differs
+// from the client's clock, so a module-level check breaks hydration once the
+// deadline passes — the server HTML shows the note, the client unmounts it.
+/** True once the application deadline has passed, false until mounted
+ * (hydration-safe: prerendered HTML always matches the first client render). */
+export function useApplicationsClosed(): boolean {
+  const [closed, setClosed] = useState(false);
+
+  useEffect(() => {
+    const evaluate = () => setClosed(Date.now() > COURSE.applyDeadline);
+    evaluate();
+  }, []);
+
+  return closed;
+}
 
 /** Seats still open per mode, or undefined while loading. */
 export function useSeatsLeft():
@@ -45,12 +58,15 @@ export function SeatsLeft({ mode }: SeatsLeftProps) {
 export function SeatsLeftNote() {
   const left = useSeatsLeft();
   const countdown = useCountdown();
+  const closed = useApplicationsClosed();
 
-  if (left === undefined || APPLICATIONS_CLOSED) return null;
+  if (left === undefined || closed) return null;
 
   return (
     <div className="flex flex-col gap-3 py-0 md:gap-4 md:py-8">
-      <p className="flex gap-4">
+      {/* div, not p: block-level children inside p get auto-closed by the
+          browser's parser, which desyncs the DOM and fails hydration */}
+      <div className="flex gap-4">
         <div className="flex flex-col gap-1">
           <span className="font-heading text-4xl font-black tracking-tight">
             {left.physical}
@@ -65,7 +81,7 @@ export function SeatsLeftNote() {
           </span>
           <span className="text-sm font-medium">online seats left</span>
         </div>
-      </p>
+      </div>
 
       <p className="text-muted-foreground flex flex-wrap gap-x-2 text-sm">
         <span>Applications close 15 December, 2026 —</span>
