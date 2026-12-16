@@ -114,6 +114,11 @@ export const acknowledge = mutation({
 export const checkStaleFeed = internalMutation({
   args: {},
   handler: async (ctx): Promise<void> => {
-    await ctx.runMutation(components.roomMetrics.stale.checkStaleFeed, {});
+    // Cast: the generated ComponentApi is built from the active deployment,
+    // which does not expose `stale` until this first deploy lands.
+    await ctx.runMutation(
+      (components.roomMetrics as any).stale.checkStaleFeed,
+      {},
+    );
   },
 });
