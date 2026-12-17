@@ -53,4 +53,32 @@ describe("dropNetworkNoiseExceptions", () => {
       }),
     ).toMatchObject({ event: "$exception" });
   });
+
+  it("drops cross-origin-masked exceptions that carry no stack frames", () => {
+    expect(dropNetworkNoiseExceptions(exception(["Script error."]))).toBeNull();
+    expect(
+      dropNetworkNoiseExceptions(
+        exception(["Permission denied to access object"]),
+      ),
+    ).toBeNull();
+  });
+
+  it("keeps masked-looking exceptions that do have stack frames", () => {
+    const withFrames = {
+      uuid: "u1",
+      event: "$exception",
+      properties: {
+        $exception_list: [
+          {
+            type: "Error",
+            value: "Script error.",
+            stack: { frames: [{ filename: "app.js" }] },
+          },
+        ],
+      },
+    };
+    expect(dropNetworkNoiseExceptions(withFrames)).toMatchObject({
+      event: "$exception",
+    });
+  });
 });
