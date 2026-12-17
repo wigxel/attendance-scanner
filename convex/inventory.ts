@@ -1072,7 +1072,11 @@ export const saleFormData = query({
       products: productDocs
         // The till only sells what is on the shelf at a set price; the
         // stock screen still shows the rest.
-        .filter((product) => product.sellPriceKobo !== undefined)
+        .filter(
+          (product) =>
+            product.sellPriceKobo !== undefined &&
+            (stockQtyByProduct.get(product._id) ?? 0) > 0,
+        )
         .map((product) => ({
           productId: product._id,
           name: product.name,
@@ -1081,8 +1085,7 @@ export const saleFormData = query({
           baseUnitId: product.baseUnitId,
           stockQty: stockQtyByProduct.get(product._id) ?? 0,
           units: unitsFor(product),
-        }))
-        .filter((product) => product.stockQty > 0),
+        })),
     };
   },
 });
