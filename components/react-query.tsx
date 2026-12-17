@@ -21,25 +21,36 @@ export const queryClient = new QueryClient({
 
 const LS_KEY = "inspace:queries";
 
-const localStoragePersister: Persister = {
+// Browsers can block localStorage outright (Safari ITP / "block all cookies",
+// Firefox strict mode) — every access throws. Persistence is best-effort;
+// never let it surface as an unhandled error.
+export const localStoragePersister: Persister = {
   persistClient: async (client: PersistedClient) => {
-    localStorage.setItem(LS_KEY, JSON.stringify(client));
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(client));
+    } catch {}
   },
 
   restoreClient: async () => {
-    const raw = localStorage.getItem(LS_KEY);
-    const output = Either.try(
-      () => JSON.parse(raw as string) as PersistedClient,
-    );
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      const output = Either.try(
+        () => JSON.parse(raw as string) as PersistedClient,
+      );
 
-    return Either.match(output, {
-      onRight: (parsed) => parsed,
-      onLeft: () => undefined,
-    });
+      return Either.match(output, {
+        onRight: (parsed) => parsed,
+        onLeft: () => undefined,
+      });
+    } catch {
+      return undefined;
+    }
   },
 
   removeClient: async () => {
-    localStorage.removeItem(LS_KEY);
+    try {
+      localStorage.removeItem(LS_KEY);
+    } catch {}
   },
 };
 
