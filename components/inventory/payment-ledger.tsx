@@ -34,6 +34,8 @@ type PaymentLedgerProps = {
   payments: SalePaymentRow[];
   canManage: boolean;
   onReverse: (paymentId: string) => void;
+  /** When given, a "Sale" column labels which sale each money row belongs to. */
+  saleLabels?: Record<string, string>;
 };
 
 /**
@@ -45,6 +47,7 @@ export function PaymentLedger({
   payments,
   canManage,
   onReverse,
+  saleLabels,
 }: PaymentLedgerProps) {
   const rows = [...payments].sort((a, b) => b.paidAt.localeCompare(a.paidAt));
   const reversedIds = new Set(
@@ -56,7 +59,7 @@ export function PaymentLedger({
   if (rows.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
-        No money rows on this sale.
+        {saleLabels ? "No money rows yet." : "No money rows on this sale."}
       </p>
     );
   }
@@ -67,6 +70,7 @@ export function PaymentLedger({
         <TableHeader>
           <TableRow>
             <TableHead>Date</TableHead>
+            {saleLabels ? <TableHead>Sale</TableHead> : null}
             <TableHead className="text-right">Amount (₦)</TableHead>
             <TableHead>Tender</TableHead>
             <TableHead>Who</TableHead>
@@ -83,6 +87,11 @@ export function PaymentLedger({
                 <TableCell className="whitespace-nowrap">
                   {formatPaymentDate(payment.paidAt)}
                 </TableCell>
+                {saleLabels ? (
+                  <TableCell className="whitespace-nowrap">
+                    {saleLabels[payment.saleId]}
+                  </TableCell>
+                ) : null}
                 <TableCell
                   className={
                     isReversal

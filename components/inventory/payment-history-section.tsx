@@ -15,6 +15,8 @@ type PaymentHistorySectionProps = {
    * dialog the callback opens.
    */
   onRecordPayment?: () => void;
+  /** Threading for PaymentLedger's optional "Sale" column. */
+  saleLabels?: Record<string, string>;
 };
 
 /**
@@ -27,6 +29,7 @@ export function PaymentHistorySection({
   canManage,
   onReverse,
   onRecordPayment,
+  saleLabels,
 }: PaymentHistorySectionProps) {
   return (
     <div className="space-y-2">
@@ -43,6 +46,7 @@ export function PaymentHistorySection({
         payments={payments}
         canManage={canManage}
         onReverse={onReverse}
+        saleLabels={saleLabels}
       />
     </div>
   );
