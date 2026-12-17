@@ -3,11 +3,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "convex/react";
 import dynamic from "next/dynamic";
-import React, { useState } from "react";
+import { useState } from "react";
 import { type Control, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { slotCount, useSeatsLeft } from "@/components/course/seats-left";
+import {
+  slotCount,
+  useApplicationsClosed,
+  useSeatsLeft,
+} from "@/components/course/seats-left";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -468,7 +472,7 @@ function ApplyForm() {
 }
 
 export function ApplySection() {
-  const [closed] = React.useState(() => Date.now() > COURSE.applyDeadline);
+  const closed = useApplicationsClosed();
 
   return (
     <section id="apply" className="relative scroll-mt-20 py-20">
