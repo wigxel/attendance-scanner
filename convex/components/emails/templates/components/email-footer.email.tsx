@@ -107,7 +107,7 @@ export function EmailFooter({
 }: EmailFooterProps) {
   const assets = assetBaseUrl.replace(/\/$/, "");
   const site = siteUrl.replace(/\/$/, "");
-  const brandLogo = logoSrc ?? `${assets}/inspace-footer-logo.svg`;
+  const brandLogo = logoSrc ?? `${assets}/inspace-footer-logo.png`;
 
   return (
     <>
@@ -132,7 +132,7 @@ export function EmailFooter({
               style={socialLinkStyle}
             >
               <Img
-                src={`${assets}/instagram.svg`}
+                src={`${assets}/instagram.png`}
                 alt="Instagram"
                 width="24"
                 height="24"
@@ -145,7 +145,7 @@ export function EmailFooter({
               style={socialLinkSpacingStyle}
             >
               <Img
-                src={`${assets}/email.svg`}
+                src={`${assets}/email.png`}
                 alt="Email"
                 width="24"
                 height="24"
