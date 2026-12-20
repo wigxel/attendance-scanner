@@ -39,6 +39,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           channels?: Array<"push" | "email">;
           dedupeKey?: string;
           recipientKey: string;
+          template?: string;
+          templateData?: Record<string, string>;
           title: string;
           to?: string;
           url?: string;

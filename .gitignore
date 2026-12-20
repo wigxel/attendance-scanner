@@ -49,3 +49,6 @@ package-lock.json
 .beads-credential-key
 .beads/proxieddb/
 .env.local
+
+# React Email export output
+.email-preview/

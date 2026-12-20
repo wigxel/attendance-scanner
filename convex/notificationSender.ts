@@ -17,6 +17,8 @@ type DeliveryRow = {
   title: string;
   body: string;
   url?: string;
+  template?: string;
+  templateData?: Record<string, string>;
 };
 
 type SubscriptionRow = { endpoint: string; p256dh: string; auth: string };
@@ -273,7 +275,7 @@ async function sendEmail(ctx: ActionCtx, row: DeliveryRow) {
       },
       to: [{ email_address: { address: row.to, name: row.to } }],
       subject: row.title,
-      htmlbody: renderEmail(row),
+      htmlbody: await renderEmailBody(ctx, row),
     }),
   });
 
@@ -295,6 +297,33 @@ const zeptoEndpoint = () => {
   const withScheme = base.startsWith("http") ? base : `https://${base}`;
   return `${withScheme.replace(/\/?$/, "/")}v1.1/email`;
 };
+
+const EMAIL_TEMPLATES = new Set(["reminder-in-person", "reminder-online"]);
+type EmailTemplate = "reminder-in-person" | "reminder-online";
+
+const assetBaseUrl = () => {
+  const explicit = process.env.EMAIL_ASSET_BASE_URL;
+  if (explicit) return explicit.replace(/\/$/, "");
+  const site =
+    process.env.SITE_URL ??
+    process.env.APP_URL ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    "";
+  return `${site.replace(/\/$/, "")}/emails`;
+};
+
+async function renderEmailBody(ctx: ActionCtx, row: DeliveryRow) {
+  if (!row.template) return renderEmail(row);
+  if (!EMAIL_TEMPLATES.has(row.template)) {
+    throw new SendError(`unknown email template: ${row.template}`, false);
+  }
+  const { html } = await ctx.runAction(components.emails.render.render, {
+    template: row.template as EmailTemplate,
+    data: row.templateData ?? {},
+    assetBaseUrl: assetBaseUrl(),
+  });
+  return html;
+}
 
 function renderEmail(row: DeliveryRow) {
   const link = row.url

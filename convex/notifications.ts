@@ -41,6 +41,11 @@ type InboxNotification = {
   createdAt: number;
 };
 
+const emailTemplate = v.union(
+  v.literal("reminder-in-person"),
+  v.literal("reminder-online"),
+);
+
 const severity = v.union(
   v.literal("info"),
   v.literal("warning"),
@@ -58,6 +63,8 @@ export const send = internalMutation({
     body: v.string(),
     url: v.optional(v.string()),
     dedupeKey: v.optional(v.string()),
+    template: v.optional(emailTemplate),
+    templateData: v.optional(v.record(v.string(), v.string())),
     severity: v.optional(severity),
   },
   handler: async (
@@ -94,6 +101,8 @@ export const send = internalMutation({
         body: args.body,
         url: args.url,
         dedupeKey: args.dedupeKey,
+        template: args.template,
+        templateData: args.templateData,
       },
     );
 

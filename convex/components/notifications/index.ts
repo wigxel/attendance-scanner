@@ -37,6 +37,8 @@ export const enqueue = mutation({
     body: v.string(),
     url: v.optional(v.string()),
     dedupeKey: v.optional(v.string()),
+    template: v.optional(v.string()),
+    templateData: v.optional(v.record(v.string(), v.string())),
   },
   handler: async (
     ctx,
@@ -80,6 +82,8 @@ export const enqueue = mutation({
           title: args.title,
           body: args.body,
           url: args.url,
+          template: args.template,
+          templateData: args.templateData,
           status: "pending",
           attempts: 0,
           nextAttemptAt: now,
