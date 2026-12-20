@@ -482,17 +482,44 @@ async function requireCallerId(
   return id as string;
 }
 
+/**
+ * One page out of an already filtered and sorted list. The cursor is the
+ * offset of the next row, which keeps search/filtered lists pageable without
+ * a per-case index. ponytail: scans the whole filtered set per page; add a
+ * search index when a table outgrows a single collect.
+ */
+type PageCursor = { numItems: number; cursor: string | null };
+
+function pageOf<T>(rows: T[], paginationOpts: PageCursor) {
+  const from = Number.parseInt(paginationOpts.cursor ?? "0", 10) || 0;
+  const page = rows.slice(from, from + paginationOpts.numItems);
+  const next = from + page.length;
+  return {
+    page,
+    isDone: next >= rows.length,
+    continueCursor: String(next),
+  };
+}
+
 export const listProducts = query({
   args: {
+    paginationOpts: paginationOptsValidator,
     search: v.optional(v.string()),
-    includeArchived: v.optional(v.boolean()),
+    active: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     await requirePrivilege(ctx, PRIVILEGE);
-    return (await ctx.runQuery(
-      components.inventory.products.list,
-      args,
-    )) as Doc<"products">[];
+    const products = (await ctx.runQuery(components.inventory.products.list, {
+      search: args.search,
+      includeArchived: true,
+    })) as Doc<"products">[];
+
+    const matches =
+      args.active === undefined
+        ? products
+        : products.filter((product) => product.active === args.active);
+
+    return pageOf(matches, args.paginationOpts);
   },
 });
 
@@ -563,6 +590,35 @@ export const listUnits = query({
       components.inventory.units.list,
       args,
     )) as Doc<"units">[];
+  },
+});
+
+/** One page of the Units table, search and status applied server-side. */
+export const listUnitsPage = query({
+  args: {
+    paginationOpts: paginationOptsValidator,
+    search: v.optional(v.string()),
+    active: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    await requirePrivilege(ctx, PRIVILEGE);
+    const units = (await ctx.runQuery(components.inventory.units.list, {
+      includeArchived: true,
+    })) as Doc<"units">[];
+
+    const term = args.search?.trim().toLowerCase();
+    const matches = units
+      .filter(
+        (unit) => args.active === undefined || unit.active === args.active,
+      )
+      .filter(
+        (unit) =>
+          !term ||
+          unit.name.toLowerCase().includes(term) ||
+          (unit.abbreviation ?? "").toLowerCase().includes(term),
+      );
+
+    return pageOf(matches, args.paginationOpts);
   },
 });
 
@@ -748,15 +804,23 @@ export const productMovements = query({
 
 export const listSuppliers = query({
   args: {
+    paginationOpts: paginationOptsValidator,
     search: v.optional(v.string()),
-    includeArchived: v.optional(v.boolean()),
+    active: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     await requirePrivilege(ctx, PRIVILEGE);
-    return (await ctx.runQuery(
-      components.inventory.suppliers.list,
-      args,
-    )) as Supplier[];
+    const suppliers = (await ctx.runQuery(components.inventory.suppliers.list, {
+      search: args.search,
+      includeArchived: true,
+    })) as Supplier[];
+
+    const matches =
+      args.active === undefined
+        ? suppliers
+        : suppliers.filter((supplier) => supplier.active === args.active);
+
+    return pageOf(matches, args.paginationOpts);
   },
 });
 

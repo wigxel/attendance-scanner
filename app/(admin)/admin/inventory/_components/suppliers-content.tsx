@@ -1,8 +1,8 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, usePaginatedQuery } from "convex/react";
 import { Plus } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   EmptyStateContent,
@@ -28,8 +28,11 @@ const ConfirmArchiveSupplier = createConfirmAction<SupplierRow>({
   confirmLabel: "Archive",
 });
 
+const PAGE_SIZE = 50;
+
 export function SuppliersContent() {
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDeferredValue(search);
   const filters = useTableFilters({
     status: { options: statusFilterOptions, queryKey: "suppliers_status" },
   });
@@ -37,9 +40,21 @@ export function SuppliersContent() {
   const [editing, setEditing] = useState<SupplierRow | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<SupplierRow | null>(null);
 
-  const suppliers = useQuery(api.inventory.listSuppliers, {
-    includeArchived: true,
-  });
+  // No filter picked means Active — the old toggle-off view.
+  const showArchived = filters.status.value === "archived";
+
+  const {
+    results: suppliers,
+    status,
+    loadMore,
+  } = usePaginatedQuery(
+    api.inventory.listSuppliers,
+    {
+      search: debouncedSearch.trim() || undefined,
+      active: !showArchived,
+    },
+    { initialNumItems: PAGE_SIZE },
+  );
   const archiveSupplier = useMutation(api.inventory.archiveSupplier);
 
   const openCreate = useCallback(() => {
@@ -76,15 +91,9 @@ export function SuppliersContent() {
     [openEdit],
   );
 
-  if (suppliers === undefined) {
+  if (status === "LoadingFirstPage") {
     return <Skeleton className="h-[60svh] w-full" />;
   }
-
-  // No filter picked means Active — the old toggle-off view.
-  const showArchived = filters.status.value === "archived";
-  const visibleSuppliers = suppliers.filter((supplier) =>
-    showArchived ? !supplier.active : supplier.active,
-  );
 
   return (
     <div className="space-y-4">
@@ -106,11 +115,13 @@ export function SuppliersContent() {
 
       <StdTable.Root
         columns={columns}
-        data={visibleSuppliers}
-        searchTerm={search}
+        data={suppliers}
+        searchTerm={debouncedSearch}
         onSearchChange={setSearch}
+        isLoading={status === "LoadingMore"}
+        hasMore={status === "CanLoadMore" || status === "LoadingMore"}
+        onLoadMore={() => loadMore(PAGE_SIZE)}
         meta={filters}
-        pageSize={10}
       >
         <StdTable.Card>
           <StdTable.Header>
@@ -130,7 +141,7 @@ export function SuppliersContent() {
           />
 
           <StdTable.Footer>
-            <StdTable.Pagination />
+            <StdTable.LoadMore />
           </StdTable.Footer>
         </StdTable.Card>
       </StdTable.Root>
