@@ -1,8 +1,8 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, usePaginatedQuery } from "convex/react";
 import { Plus } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   EmptyStateContent,
@@ -24,6 +24,8 @@ import { createUnitColumns, type UnitRow } from "./unit-columns";
 
 type Unit = Doc<"units">;
 
+const PAGE_SIZE = 50;
+
 const ConfirmArchiveUnit = createConfirmAction<UnitRow>({
   title: (unit) => `Archive "${unit.name}"?`,
   description: "It stays in the list but can no longer be picked.",
@@ -32,6 +34,7 @@ const ConfirmArchiveUnit = createConfirmAction<UnitRow>({
 
 export function UnitsContent() {
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDeferredValue(search);
   const filters = useTableFilters({
     status: { options: statusFilterOptions, queryKey: "units_status" },
   });
@@ -39,9 +42,21 @@ export function UnitsContent() {
   const [editing, setEditing] = useState<Unit | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<UnitRow | null>(null);
 
-  const units = useQuery(api.inventory.listUnits, {
-    includeArchived: true,
-  });
+  // No filter picked means Active — the old toggle-off view.
+  const showArchived = filters.status.value === "archived";
+
+  const {
+    results: units,
+    status,
+    loadMore,
+  } = usePaginatedQuery(
+    api.inventory.listUnitsPage,
+    {
+      search: debouncedSearch.trim() || undefined,
+      active: !showArchived,
+    },
+    { initialNumItems: PAGE_SIZE },
+  );
   const archiveUnit = useMutation(api.inventory.archiveUnit);
 
   const openCreate = useCallback(() => {
@@ -78,15 +93,9 @@ export function UnitsContent() {
     [openEdit],
   );
 
-  if (units === undefined) {
+  if (status === "LoadingFirstPage") {
     return <Skeleton className="h-[60svh] w-full" />;
   }
-
-  // No filter picked means Active — the old toggle-off view.
-  const showArchived = filters.status.value === "archived";
-  const visibleUnits = units.filter((unit) =>
-    showArchived ? !unit.active : unit.active,
-  );
 
   return (
     <div className="space-y-4">
@@ -109,11 +118,13 @@ export function UnitsContent() {
 
       <StdTable.Root
         columns={columns}
-        data={visibleUnits}
-        searchTerm={search}
+        data={units}
+        searchTerm={debouncedSearch}
         onSearchChange={setSearch}
+        isLoading={status === "LoadingMore"}
+        hasMore={status === "CanLoadMore" || status === "LoadingMore"}
+        onLoadMore={() => loadMore(PAGE_SIZE)}
         meta={filters}
-        pageSize={10}
       >
         <StdTable.Card>
           <StdTable.Header>
@@ -133,7 +144,7 @@ export function UnitsContent() {
           />
 
           <StdTable.Footer>
-            <StdTable.Pagination />
+            <StdTable.LoadMore />
           </StdTable.Footer>
         </StdTable.Card>
       </StdTable.Root>

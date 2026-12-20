@@ -161,17 +161,17 @@ function Root<T>({
     state: { sorting, columnVisibility, pagination },
   });
 
-  const ctx = React.useMemo(
-    () => ({
-      table,
-      searchTerm,
-      onSearchChange,
-      isLoading,
-      hasMore,
-      onLoadMore,
-    }),
-    [table, searchTerm, onSearchChange, isLoading, hasMore, onLoadMore],
-  );
+  // Rebuilt every render so table state changes (paging, sorting, column
+  // visibility) and new server pages reach the parts reading it through
+  // context.
+  const ctx = {
+    table,
+    searchTerm,
+    onSearchChange,
+    isLoading,
+    hasMore,
+    onLoadMore,
+  };
 
   return (
     <StdTableContext.Provider value={ctx}>{children}</StdTableContext.Provider>

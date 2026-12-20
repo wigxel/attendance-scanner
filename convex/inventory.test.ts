@@ -98,9 +98,62 @@ describe("inventory host boundary", () => {
       baseUnitId: unitId,
     });
 
-    const products = await admin.query(api.inventory.listProducts, {});
-    expect(products).toHaveLength(1);
-    expect(products[0].name).toBe("Peak Milk");
+    const products = await admin.query(api.inventory.listProducts, {
+      paginationOpts: { numItems: 10, cursor: null },
+    });
+    expect(products.page).toHaveLength(1);
+    expect(products.page[0].name).toBe("Peak Milk");
+  });
+
+  it("pages, searches and filters the catalogue server-side", async () => {
+    const t = convexTest(schema, modules);
+    await seedAcl(t, true);
+    const admin = t.withIdentity({ profile_id: "admin-user" });
+
+    const unitId = await admin.mutation(api.inventory.createUnit, {
+      name: "pack",
+    });
+    for (const name of ["Alpha", "Beta", "Gamma"]) {
+      await admin.mutation(api.inventory.createProduct, {
+        name,
+        baseUnitId: unitId,
+      });
+    }
+
+    const all = await admin.query(api.inventory.listProducts, {
+      paginationOpts: { numItems: 10, cursor: null },
+    });
+    const gamma = all.page.find((product) => product.name === "Gamma");
+    if (!gamma) throw new Error("Gamma was not created");
+    await admin.mutation(api.inventory.archiveProduct, {
+      productId: gamma._id,
+    });
+
+    const first = await admin.query(api.inventory.listProducts, {
+      paginationOpts: { numItems: 1, cursor: null },
+      active: true,
+    });
+    expect(first.page.map((product) => product.name)).toEqual(["Alpha"]);
+    expect(first.isDone).toBe(false);
+
+    const second = await admin.query(api.inventory.listProducts, {
+      paginationOpts: { numItems: 1, cursor: first.continueCursor },
+      active: true,
+    });
+    expect(second.page.map((product) => product.name)).toEqual(["Beta"]);
+    expect(second.isDone).toBe(true);
+
+    const archived = await admin.query(api.inventory.listProducts, {
+      paginationOpts: { numItems: 10, cursor: null },
+      active: false,
+    });
+    expect(archived.page.map((product) => product.name)).toEqual(["Gamma"]);
+
+    const searched = await admin.query(api.inventory.listProducts, {
+      paginationOpts: { numItems: 10, cursor: null },
+      search: "be",
+    });
+    expect(searched.page.map((product) => product.name)).toEqual(["Beta"]);
   });
 
   it("records stock through the host and reports levels", async () => {

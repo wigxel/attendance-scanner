@@ -1,8 +1,8 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { Plus } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   EmptyStateContent,
@@ -28,6 +28,8 @@ import {
 
 type Product = Doc<"products">;
 
+const PAGE_SIZE = 50;
+
 const ConfirmArchiveProduct = createConfirmAction<ProductRow>({
   title: (product) => `Archive "${product.name}"?`,
   description: "It stays in the catalogue but is hidden from picking.",
@@ -36,6 +38,7 @@ const ConfirmArchiveProduct = createConfirmAction<ProductRow>({
 
 export function ProductsContent() {
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDeferredValue(search);
   const filters = useTableFilters({
     status: { options: statusFilterOptions, queryKey: "products_status" },
   });
@@ -44,9 +47,22 @@ export function ProductsContent() {
   const [movementTarget, setMovementTarget] = useState<ProductRow | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ProductRow | null>(null);
 
-  const products = useQuery(api.inventory.listProducts, {
-    includeArchived: true,
-  });
+  // No filter picked means Active — the old toggle-off view. "Archived" shows
+  // only archived rows; there is deliberately no mixed view.
+  const showArchived = filters.status.value === "archived";
+
+  const {
+    results: products,
+    status,
+    loadMore,
+  } = usePaginatedQuery(
+    api.inventory.listProducts,
+    {
+      search: debouncedSearch.trim() || undefined,
+      active: !showArchived,
+    },
+    { initialNumItems: PAGE_SIZE },
+  );
   const units = useQuery(api.inventory.listUnits, { includeArchived: true });
   const archiveProduct = useMutation(api.inventory.archiveProduct);
   const restoreProduct = useMutation(api.inventory.restoreProduct);
@@ -106,7 +122,7 @@ export function ProductsContent() {
     [openEdit, handleRestore, openMovement],
   );
 
-  if (products === undefined || units === undefined) {
+  if (status === "LoadingFirstPage" || units === undefined) {
     return <Skeleton className="h-[60svh] w-full" />;
   }
 
@@ -115,13 +131,6 @@ export function ProductsContent() {
     ...product,
     baseUnitName: unitNames.get(product.baseUnitId) ?? "Unknown unit",
   }));
-
-  // No filter picked means Active — the old toggle-off view. "Archived" shows
-  // only archived rows; there is deliberately no mixed view.
-  const showArchived = filters.status.value === "archived";
-  const visibleRows = rows.filter((row) =>
-    showArchived ? !row.active : row.active,
-  );
 
   const movementDialogTarget = movementTarget
     ? {
@@ -152,11 +161,13 @@ export function ProductsContent() {
 
       <StdTable.Root
         columns={columns}
-        data={visibleRows}
-        searchTerm={search}
+        data={rows}
+        searchTerm={debouncedSearch}
         onSearchChange={setSearch}
+        isLoading={status === "LoadingMore"}
+        hasMore={status === "CanLoadMore" || status === "LoadingMore"}
+        onLoadMore={() => loadMore(PAGE_SIZE)}
         meta={filters}
-        pageSize={10}
       >
         <StdTable.Card>
           <StdTable.Header>
@@ -176,7 +187,7 @@ export function ProductsContent() {
           />
 
           <StdTable.Footer>
-            <StdTable.Pagination />
+            <StdTable.LoadMore />
           </StdTable.Footer>
         </StdTable.Card>
       </StdTable.Root>
