@@ -48,7 +48,7 @@ export function EmailLayout({
         <Container style={containerStyle}>
           <EmailHeader
             label={headerLabel}
-            logoSrc={`${assets}/inspace-logo.svg`}
+            logoSrc={`${assets}/inspace-logo.png`}
           />
           {children}
           <EmailFooter assetBaseUrl={assets} {...footer} />

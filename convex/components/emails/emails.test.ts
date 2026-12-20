@@ -21,6 +21,10 @@ describe("emails component templates", () => {
     expect(html).toContain("See you tomorrow");
     expect(html).toContain("Get directions");
     expect(html).toContain(`${assetBaseUrl}/work-hero.jpg`);
+    expect(html).toContain(`src="${assetBaseUrl}/inspace-logo.png"`);
+    expect(html).toContain(`src="${assetBaseUrl}/inspace-footer-logo.png"`);
+    expect(html).toContain(`src="${assetBaseUrl}/instagram.png"`);
+    expect(html).toContain(`src="${assetBaseUrl}/email.png"`);
   });
 
   it("renders the online reminder with its own copy", async () => {
