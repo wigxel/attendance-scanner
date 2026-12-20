@@ -704,10 +704,15 @@ export const performance = query({
 
 const FIRST_VISIT_POINTS = 5;
 const FREE_DRINK_POINTS = 3;
+const SILENT_SUBSCRIBER_POINTS = 5;
+/** A monthly subscriber with no visit for this many days is flagged. */
+export const SILENT_SUBSCRIBER_DAYS = 14;
 
 type VisitAccess = { kind?: string; planId?: string };
 
 type FirstVisitInput = { name: string; earnedFreeDrink: boolean };
+
+type SilentSubscriberInput = { name: string; contact?: string };
 
 const dynamicTemplates = {
   "first-visit": (input: FirstVisitInput) => {
@@ -728,13 +733,24 @@ const dynamicTemplates = {
     }
     return tasks;
   },
+  "silent-subscriber": (input: SilentSubscriberInput) => {
+    const { name, contact } = input;
+    const who = contact ? `${name} (${contact})` : name;
+    return [
+      {
+        title: `Reach out to ${who} — monthly subscriber not seen in ${SILENT_SUBSCRIBER_DAYS} days`,
+        points: SILENT_SUBSCRIBER_POINTS,
+      },
+    ];
+  },
 };
 
 const WELCOME_GIFT_POINTS = 5;
 
 export type DynamicEvent =
   | { kind: "first-visit"; userId: string }
-  | { kind: "first-full-payment"; userId: string };
+  | { kind: "first-full-payment"; userId: string }
+  | { kind: "silent-subscriber"; userId: string };
 
 export const dynamicEventValidator = v.union(
   v.object({
@@ -743,6 +759,10 @@ export const dynamicEventValidator = v.union(
   }),
   v.object({
     kind: v.literal("first-full-payment"),
+    userId: v.string(),
+  }),
+  v.object({
+    kind: v.literal("silent-subscriber"),
     userId: v.string(),
   }),
 );
@@ -778,6 +798,29 @@ export async function spawnDynamicKpis(
       createdAt: Date.now(),
       carryOver: true,
     });
+    return;
+  }
+
+  if (event.kind === "silent-subscriber") {
+    const today = dayKeyOf(lagosDay(Date.now()));
+    const alreadySpawned = await ctx.db
+      .query("kpiInstances")
+      .withIndex("by_date", (q) => q.eq("date", today))
+      .filter((q) => q.eq(q.field("customerId"), event.userId))
+      .first();
+    if (alreadySpawned) return;
+
+    const contact = profile?.phoneNumber ?? profile?.email;
+    const tasks = dynamicTemplates["silent-subscriber"]({ name, contact });
+    for (const task of tasks) {
+      await ctx.db.insert("kpiInstances", {
+        title: task.title,
+        customerId: event.userId,
+        points: task.points,
+        date: today,
+        createdAt: Date.now(),
+      });
+    }
     return;
   }
 
@@ -817,6 +860,41 @@ export const onDynamicEvent = internalMutation({
   args: { event: dynamicEventValidator },
   handler: async (ctx, args) => {
     await spawnDynamicKpis(ctx, args.event);
+  },
+});
+
+/**
+ * Daily scan: flag active monthly subscribers whose latest visit is older
+ * than SILENT_SUBSCRIBER_DAYS (or who never visited). Idempotent per day —
+ * spawnDynamicKpis dedupes by customerId on today's date.
+ */
+export const scanSilentSubscribers = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const now = Date.now();
+    const today = dayKeyOf(lagosDay(now));
+    const cutoff = now - SILENT_SUBSCRIBER_DAYS * 86400000;
+    const bookings = await ctx.db
+      .query("bookings")
+      .withIndex("by_duration", (q) => q.eq("durationType", "month"))
+      .filter((q) => q.eq(q.field("status"), "confirmed"))
+      .collect();
+    const active = bookings.filter(
+      (b) => b.startDate <= today && today <= b.endDate,
+    );
+    const userIds = [...new Set(active.map((b) => b.userId))];
+    for (const userId of userIds) {
+      const lastVisit = await ctx.db
+        .query("daily_register")
+        .withIndex("user", (q) => q.eq("userId", userId))
+        .order("desc")
+        .first();
+      if (lastVisit) {
+        const at = Date.parse(lastVisit.timestamp);
+        if (Number.isFinite(at) && at >= cutoff) continue;
+      }
+      await spawnDynamicKpis(ctx, { kind: "silent-subscriber", userId });
+    }
   },
 });
 

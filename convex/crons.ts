@@ -23,6 +23,13 @@ crons.daily(
   {},
 );
 
+crons.daily(
+  "scan silent monthly subscribers",
+  { hourUTC: 6, minuteUTC: 0 },
+  internal.kpis.scanSilentSubscribers,
+  {},
+);
+
 crons.interval(
   "deliver temperature alert push",
   { minutes: 2 },
