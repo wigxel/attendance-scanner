@@ -181,6 +181,22 @@ describe("notifications.send", () => {
     expect(email?.status).toBe("pending");
   });
 
+  it("stores the email template and data for the sender", async () => {
+    const t = setup();
+    await t.mutation(internal.notifications.send, {
+      ...message,
+      channels: ["email"],
+      template: "reminder-in-person",
+      templateData: { firstName: "Ada" },
+    });
+
+    const rows = await t.query(internal.notifications.recent, {
+      recipientKey: "user:1",
+    });
+    expect(rows[0].template).toBe("reminder-in-person");
+    expect(rows[0].templateData).toEqual({ firstName: "Ada" });
+  });
+
   it("honours a preference the signed-in user turned off", async () => {
     const t = setup().withIdentity({
       subject: "clerk_1",
