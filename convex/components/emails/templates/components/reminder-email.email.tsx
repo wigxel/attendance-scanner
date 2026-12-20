@@ -148,7 +148,7 @@ export function ReminderEmail({
   seat = "In person — free",
   whatToBring = "A laptop with Blender 4.x installed, plus your charger. If you couldn't install Blender, don't worry — we'll help you set it up on day one.",
   primaryActionLabel = "Get directions",
-  primaryActionHref = "https://www.google.com/maps/search/?api=1&query=71%20Rumuokuta%20Road%20Mgbuoba%20Obio%2FAkpor%20Port%20Harcourt",
+  primaryActionHref = "https://inspace.ng/shortlinks/map",
   secondaryActionLabel = "Message us on WhatsApp",
   secondaryActionHref = "https://inspace.ng/shortlinks/whatsapp",
   closingNote = "Can't make it anymore? Message us on WhatsApp as soon as you can so we can offer your seat to someone on the waiting list.",

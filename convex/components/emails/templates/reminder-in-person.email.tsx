@@ -12,8 +12,7 @@ export const reminderInPersonDefaults: ReminderEmailProps = {
   time: "10:00am – 4:00pm daily",
   seat: "In person — free",
   primaryActionLabel: "Get directions",
-  primaryActionHref:
-    "https://www.google.com/maps/search/?api=1&query=71%20Rumuokuta%20Road%20Mgbuoba%20Obio%2FAkpor%20Port%20Harcourt",
+  primaryActionHref: "https://inspace.ng/shortlinks/map",
   secondaryActionLabel: "Message us on WhatsApp",
   secondaryActionHref: "https://inspace.ng/shortlinks/whatsapp",
 };
