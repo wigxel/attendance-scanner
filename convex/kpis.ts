@@ -707,6 +707,8 @@ const FREE_DRINK_POINTS = 3;
 const SILENT_SUBSCRIBER_POINTS = 5;
 /** A monthly subscriber with no visit for this many days is flagged. */
 export const SILENT_SUBSCRIBER_DAYS = 14;
+/** At most this many silent-subscriber tasks are spawned per scan. */
+export const SILENT_SUBSCRIBER_DAILY_LIMIT = 3;
 
 type VisitAccess = { kind?: string; planId?: string };
 
@@ -865,8 +867,11 @@ export const onDynamicEvent = internalMutation({
 
 /**
  * Daily scan: flag active monthly subscribers whose latest visit is older
- * than SILENT_SUBSCRIBER_DAYS (or who never visited). Idempotent per day —
- * spawnDynamicKpis dedupes by customerId on today's date.
+ * than SILENT_SUBSCRIBER_DAYS (or who never visited). At most
+ * SILENT_SUBSCRIBER_DAILY_LIMIT flags per scan, longest-silent first. A
+ * customer stays flagged until they visit again: any task for them dated
+ * after their last visit day suppresses re-flagging, so contacted
+ * customers do not reappear day after day.
  */
 export const scanSilentSubscribers = internalMutation({
   args: {},
@@ -883,16 +888,37 @@ export const scanSilentSubscribers = internalMutation({
       (b) => b.startDate <= today && today <= b.endDate,
     );
     const userIds = [...new Set(active.map((b) => b.userId))];
+    const candidates: { userId: string; lastVisitMs: number }[] = [];
     for (const userId of userIds) {
       const lastVisit = await ctx.db
         .query("daily_register")
         .withIndex("user", (q) => q.eq("userId", userId))
         .order("desc")
         .first();
-      if (lastVisit) {
-        const at = Date.parse(lastVisit.timestamp);
-        if (Number.isFinite(at) && at >= cutoff) continue;
-      }
+      const at = lastVisit ? Date.parse(lastVisit.timestamp) : NaN;
+      // ponytail: unparseable timestamp is treated as never visited — any
+      // prior flag then suppresses until a parseable visit lands.
+      const lastVisitMs = Number.isFinite(at) ? at : 0;
+      if (lastVisitMs >= cutoff) continue;
+
+      // Already flagged since their last visit? Wait for them to come back.
+      const priorTasks = await ctx.db
+        .query("kpiInstances")
+        .filter((q) => q.eq(q.field("customerId"), userId))
+        .collect();
+      const lastVisitDay = lastVisitMs ? dayKeyOf(lagosDay(lastVisitMs)) : "";
+      if (priorTasks.some((i) => i.date > lastVisitDay)) continue;
+
+      candidates.push({ userId, lastVisitMs });
+    }
+    candidates.sort(
+      (a, b) =>
+        a.lastVisitMs - b.lastVisitMs || a.userId.localeCompare(b.userId),
+    );
+    for (const { userId } of candidates.slice(
+      0,
+      SILENT_SUBSCRIBER_DAILY_LIMIT,
+    )) {
       await spawnDynamicKpis(ctx, { kind: "silent-subscriber", userId });
     }
   },
