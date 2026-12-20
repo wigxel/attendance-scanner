@@ -818,6 +818,207 @@ describe("welcome gift (first full payment)", () => {
   });
 });
 
+describe("silent monthly subscribers", () => {
+  async function seedMonthlyBooking(
+    t: ReturnType<typeof convexTest>,
+    userId: string,
+    overrides: Record<string, unknown> = {},
+  ) {
+    await t.run(async (ctx) => {
+      await ctx.db.insert("profile", {
+        id: userId,
+        firstName: "Ada",
+        lastName: "Obi",
+        occupation: "None",
+      });
+      await ctx.db.insert("bookings", {
+        userId,
+        seatIds: [],
+        duration: 30,
+        startDate: "2026-09-20",
+        endDate: "2026-10-20",
+        durationType: "month",
+        pricePerSeat: 0,
+        amount: 0,
+        status: "confirmed",
+        createdAt: NOON.getTime(),
+        updatedAt: NOON.getTime(),
+        ...overrides,
+      } as never);
+    });
+  }
+
+  it("spawns a priority task naming the subscriber and shows it in the checklist", async () => {
+    vi.setSystemTime(NOON);
+    const { t, mgr1 } = await setupTwoUsers();
+    await seedMonthlyBooking(t, "cust-1");
+
+    await t.mutation(internal.kpis.scanSilentSubscribers, {});
+
+    const rows = await t.run(async (ctx) =>
+      ctx.db.query("kpiInstances").collect(),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      customerId: "cust-1",
+      date: TODAY,
+      points: 5,
+    });
+    expect(rows[0].title).toContain("Ada Obi");
+    expect(rows[0].title).toContain("14 days");
+
+    const list = await mgr1.query(api.kpis.myChecklist, {});
+    const priority = list.filter((e) => e.kind === "priority");
+    expect(priority).toHaveLength(1);
+    expect(priority[0].title).toBe(rows[0].title);
+  });
+
+  it("spawns nothing on a second run the same day", async () => {
+    vi.setSystemTime(NOON);
+    const t = convexTest(schema, modules);
+    await seedMonthlyBooking(t, "cust-1");
+
+    await t.mutation(internal.kpis.scanSilentSubscribers, {});
+    await t.mutation(internal.kpis.scanSilentSubscribers, {});
+
+    const rows = await t.run(async (ctx) =>
+      ctx.db.query("kpiInstances").collect(),
+    );
+    expect(rows).toHaveLength(1);
+  });
+
+  it("ignores a subscriber with a recent visit but flags an older one", async () => {
+    vi.setSystemTime(NOON);
+    const t = convexTest(schema, modules);
+    await seedMonthlyBooking(t, "recent");
+    await seedMonthlyBooking(t, "lapsed");
+    await t.run(async (ctx) => {
+      const base = {
+        source: "web" as const,
+        device: { browser: "x", name: "x", visitorId: "x" },
+        access: { kind: "free" as const },
+        admitted_by: "staff-1",
+      };
+      await ctx.db.insert("daily_register", {
+        ...base,
+        userId: "recent",
+        timestamp: new Date(NOON.getTime() - 2 * 86400000).toISOString(),
+      });
+      await ctx.db.insert("daily_register", {
+        ...base,
+        userId: "lapsed",
+        timestamp: new Date(NOON.getTime() - 20 * 86400000).toISOString(),
+      });
+    });
+
+    await t.mutation(internal.kpis.scanSilentSubscribers, {});
+
+    const rows = await t.run(async (ctx) =>
+      ctx.db.query("kpiInstances").collect(),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].customerId).toBe("lapsed");
+  });
+
+  it("ignores cancelled, expired and non-monthly subscriptions", async () => {
+    vi.setSystemTime(NOON);
+    const t = convexTest(schema, modules);
+    await seedMonthlyBooking(t, "cancelled", { status: "cancelled" });
+    await seedMonthlyBooking(t, "expired", {
+      startDate: "2026-08-01",
+      endDate: "2026-08-30",
+    });
+    await seedMonthlyBooking(t, "weekly", { durationType: "week" });
+
+    await t.mutation(internal.kpis.scanSilentSubscribers, {});
+
+    const rows = await t.run(async (ctx) =>
+      ctx.db.query("kpiInstances").collect(),
+    );
+    expect(rows).toHaveLength(0);
+  });
+
+  it("caps the daily list at 3, longest-silent first", async () => {
+    vi.setSystemTime(NOON);
+    const t = convexTest(schema, modules);
+    await seedMonthlyBooking(t, "nv-1");
+    await seedMonthlyBooking(t, "nv-2");
+    await seedMonthlyBooking(t, "old-1");
+    await seedMonthlyBooking(t, "old-2");
+    await seedMonthlyBooking(t, "old-3");
+    await t.run(async (ctx) => {
+      const base = {
+        source: "web" as const,
+        device: { browser: "x", name: "x", visitorId: "x" },
+        access: { kind: "free" as const },
+        admitted_by: "staff-1",
+      };
+      for (const [userId, daysAgo] of [
+        ["old-1", 30],
+        ["old-2", 25],
+        ["old-3", 20],
+      ] as const) {
+        await ctx.db.insert("daily_register", {
+          ...base,
+          userId,
+          timestamp: new Date(
+            NOON.getTime() - daysAgo * 86400000,
+          ).toISOString(),
+        });
+      }
+    });
+
+    await t.mutation(internal.kpis.scanSilentSubscribers, {});
+
+    const rows = await t.run(async (ctx) =>
+      ctx.db.query("kpiInstances").collect(),
+    );
+    expect(rows).toHaveLength(3);
+    expect(rows.map((r) => r.customerId).sort()).toEqual([
+      "nv-1",
+      "nv-2",
+      "old-1",
+    ]);
+  });
+
+  it("does not re-flag a contacted customer until they visit again", async () => {
+    vi.setSystemTime(NOON);
+    const t = convexTest(schema, modules);
+    await seedMonthlyBooking(t, "cust-1", {
+      startDate: "2026-09-01",
+      endDate: "2026-12-31",
+    });
+
+    await t.mutation(internal.kpis.scanSilentSubscribers, {});
+
+    // Next day, still silent: no fresh task.
+    vi.setSystemTime(new Date(NOON.getTime() + 1 * 86400000));
+    await t.mutation(internal.kpis.scanSilentSubscribers, {});
+    let rows = await t.run(async (ctx) =>
+      ctx.db.query("kpiInstances").collect(),
+    );
+    expect(rows).toHaveLength(1);
+
+    // They come back, then go silent again: they may be flagged once more.
+    await t.run(async (ctx) => {
+      await ctx.db.insert("daily_register", {
+        source: "web" as const,
+        device: { browser: "x", name: "x", visitorId: "x" },
+        access: { kind: "free" as const },
+        admitted_by: "staff-1",
+        userId: "cust-1",
+        timestamp: new Date(NOON.getTime() + 1 * 86400000).toISOString(),
+      });
+    });
+    vi.setSystemTime(new Date(NOON.getTime() + 16 * 86400000));
+    await t.mutation(internal.kpis.scanSilentSubscribers, {});
+
+    rows = await t.run(async (ctx) => ctx.db.query("kpiInstances").collect());
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.customerId === "cust-1")).toBe(true);
+  });
+});
+
 describe("priority instances", () => {
   it("checks, undoes and locks like routine KPIs", async () => {
     vi.setSystemTime(NOON);
