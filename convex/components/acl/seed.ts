@@ -37,6 +37,10 @@ export const seedRoles = mutation({
         "feedback:delete",
         "inventory:manage",
         "inventory:sell",
+        "events:manage",
+        "events:review",
+        "events:notify",
+        "events:view",
       ],
     });
 
@@ -165,6 +169,26 @@ const permissions = [
     name: "inventory:sell",
     description: "Record sales and view the sales list",
     category: "Inventory",
+  },
+  {
+    name: "events:manage",
+    description: "Create, edit, publish and archive events",
+    category: "Events",
+  },
+  {
+    name: "events:review",
+    description: "Review and change status of event applications",
+    category: "Events",
+  },
+  {
+    name: "events:notify",
+    description: "Send event reminder emails",
+    category: "Events",
+  },
+  {
+    name: "events:view",
+    description: "View assigned events and attendee rosters",
+    category: "Events",
   },
 ];
 
