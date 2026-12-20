@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { COURSE, COURSE_STATUS } from "../lib/course-signups";
 import { normalizePhone } from "../lib/phone.helpers";
-import { api, components } from "./_generated/api";
+import { api, components, internal } from "./_generated/api";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import type { Doc } from "./components/courseSignups/_generated/dataModel";
@@ -89,5 +89,60 @@ export const setApplicationStatus = mutation({
   handler: async (ctx, args) => {
     await requireReviewer(ctx);
     await ctx.runMutation(components.courseSignups.index.setStatus, args);
+  },
+});
+
+// Queues reminder emails to confirmed applicants with an email address, using
+// the in-person or online template for their seat. The Port Harcourt-local
+// day in the dedupe key makes a repeat click a no-op while still allowing an
+// intentional reminder on another day.
+export const sendReminderEmails = mutation({
+  args: {},
+  handler: async (
+    ctx,
+  ): Promise<{ queued: number; duplicates: number; withoutEmail: number }> => {
+    await requireReviewer(ctx);
+    const applications = (await ctx.runQuery(
+      components.courseSignups.index.list,
+      {},
+    )) as Doc<"applications">[];
+    const day = new Date().toLocaleDateString("en-CA", {
+      timeZone: "Africa/Lagos",
+    });
+
+    let queued = 0;
+    let duplicates = 0;
+    let withoutEmail = 0;
+
+    for (const application of applications) {
+      if (application.status !== "confirmed") continue;
+      const email = application.email?.trim();
+      if (!email) {
+        withoutEmail++;
+        continue;
+      }
+
+      const firstName =
+        application.name.trim().split(/\s+/)[0] || application.name;
+      const template =
+        application.mode === "physical"
+          ? "reminder-in-person"
+          : "reminder-online";
+      const result = (await ctx.runMutation(internal.notifications.send, {
+        recipientKey: `course:${application._id}`,
+        email,
+        channels: ["email"],
+        title: "Reminder: your course starts tomorrow",
+        body: "Your course starts tomorrow. See you soon, The InSpace team.",
+        template,
+        templateData: { firstName },
+        dedupeKey: `course-reminder:${COURSE.slug}:${day}:${application._id}`,
+      })) as { queued: string[]; skipped: string[] };
+
+      queued += result.queued.length;
+      if (result.skipped.includes("duplicate")) duplicates++;
+    }
+
+    return { queued, duplicates, withoutEmail };
   },
 });

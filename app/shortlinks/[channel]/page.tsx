@@ -8,6 +8,7 @@ const channels: Record<string, string> = {
   makers: "https://chat.whatsapp.com/ESEEtcMAKkX2vxaVU8UTkG?mode=gi_t",
   lounge: "https://chat.whatsapp.com/DvzRn2WzVesAjZByo1k27e?mode=gi_t",
   instagram: "https://instagram.com/inspaceHQ",
+  map: "https://maps.app.goo.gl/Ye6cqCR5BtWuvpGx5",
   "3d-course": "/events/3d-crash-course",
 };
 

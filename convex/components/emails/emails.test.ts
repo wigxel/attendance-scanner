@@ -20,6 +20,8 @@ describe("emails component templates", () => {
     expect(html).toContain("Hi <!-- -->Ada<!-- -->,");
     expect(html).toContain("See you tomorrow");
     expect(html).toContain("Get directions");
+    expect(html).toContain("help you set it up.");
+    expect(html).not.toContain("day one");
     expect(html).toContain(`${assetBaseUrl}/work-hero.jpg`);
     expect(html).toContain(`src="${assetBaseUrl}/inspace-logo.png"`);
     expect(html).toContain(`src="${assetBaseUrl}/inspace-footer-logo.png"`);
@@ -37,6 +39,7 @@ describe("emails component templates", () => {
 
     expect(html).toContain("See you tomorrow online");
     expect(html).toContain("Online — NGN 3,000");
+    expect(html).toContain("before 10:00 tomorrow");
     expect(html).toContain("Get the course details");
   });
 });

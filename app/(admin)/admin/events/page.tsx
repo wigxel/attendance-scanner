@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { formatDate } from "date-fns";
-import { Download } from "lucide-react";
+import { Download, Mail } from "lucide-react";
 import { toast } from "sonner";
 import {
   EmptyState,
@@ -11,6 +11,7 @@ import {
   EmptyStateTitle,
 } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/ui/confirm-action";
 import {
   Select,
   SelectContent,
@@ -43,6 +44,7 @@ const BLENDER_LABELS = {
 export default function EventApplicationsPage() {
   const applications = useQuery(api.events.listApplications, {});
   const setStatus = useMutation(api.events.setApplicationStatus);
+  const sendReminderEmails = useMutation(api.events.sendReminderEmails);
 
   async function changeStatus(id: string, status: CourseStatus) {
     try {
@@ -50,6 +52,25 @@ export default function EventApplicationsPage() {
       toast.success(`Marked ${status}`);
     } catch (error) {
       toast.error("Could not update status", {
+        description: getErrorMessage(error),
+      });
+    }
+  }
+
+  async function remindConfirmed() {
+    try {
+      const result = await sendReminderEmails({});
+      const extras = [
+        result.duplicates > 0 && `${result.duplicates} already sent today`,
+        result.withoutEmail > 0 &&
+          `${result.withoutEmail} confirmed without an email`,
+      ].filter(Boolean);
+      toast.success(
+        `Queued ${result.queued} reminder ${result.queued === 1 ? "email" : "emails"}`,
+        { description: extras.join(" · ") || undefined },
+      );
+    } catch (error) {
+      toast.error("Could not send reminders", {
         description: getErrorMessage(error),
       });
     }
@@ -81,6 +102,13 @@ export default function EventApplicationsPage() {
 
   const physical = applications.filter((r) => r.mode === "physical").length;
   const virtual = applications.length - physical;
+  const confirmedWithEmail = applications.filter(
+    (r) => r.status === "confirmed" && r.email?.trim(),
+  );
+  const confirmedInPerson = confirmedWithEmail.filter(
+    (r) => r.mode === "physical",
+  ).length;
+  const confirmedOnline = confirmedWithEmail.length - confirmedInPerson;
 
   function downloadCsv() {
     const rows = applications;
@@ -138,9 +166,24 @@ export default function EventApplicationsPage() {
             {virtual} online
           </p>
         </div>
-        <Button variant="outline" onClick={downloadCsv}>
-          <Download /> Export CSV
-        </Button>
+        <div className="flex gap-2">
+          <ConfirmAction
+            title="Send reminder emails?"
+            description={`Queues a reminder email to ${confirmedWithEmail.length} confirmed ${confirmedWithEmail.length === 1 ? "applicant" : "applicants"} with an email address — ${confirmedInPerson} in person, ${confirmedOnline} online. Anyone already reminded today is skipped.`}
+            confirmLabel="Send reminders"
+            onConfirm={remindConfirmed}
+          >
+            <Button
+              variant="outline"
+              disabled={confirmedWithEmail.length === 0}
+            >
+              <Mail /> Send reminders
+            </Button>
+          </ConfirmAction>
+          <Button variant="outline" onClick={downloadCsv}>
+            <Download /> Export CSV
+          </Button>
+        </div>
       </div>
 
       <Table>
