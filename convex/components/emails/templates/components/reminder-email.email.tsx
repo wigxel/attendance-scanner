@@ -146,7 +146,7 @@ export function ReminderEmail({
   detailLabel = "VENUE",
   detailValue = "InSpace HQ, 71 Rumuokuta Road, SAMSUNG Plaza,\nMgbuoba, Port Harcourt",
   seat = "In person — free",
-  whatToBring = "A laptop with Blender 4.x installed, plus your charger. If you couldn't install Blender, don't worry — we'll help you set it up on day one.",
+  whatToBring = "A laptop with Blender 4.x installed, plus your charger. If you couldn't install it, don't worry — we'll help you set it up.",
   primaryActionLabel = "Get directions",
   primaryActionHref = "https://inspace.ng/shortlinks/map",
   secondaryActionLabel = "Message us on WhatsApp",

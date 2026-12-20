@@ -8,7 +8,7 @@ export const reminderOnlineDefaults: ReminderEmailProps = {
   title: "See you tomorrow online",
   detailLabel: "JOINING",
   detailValue:
-    "Online — session link sent on WhatsApp before 10:00. If you haven't paid yet, message us now.",
+    "Online — session link sent on WhatsApp before 10:00 tomorrow. If you haven't paid yet, message us now.",
   time: "10:00 – 16:00 daily",
   seat: "Online — NGN 3,000",
   primaryActionLabel: "Message us on WhatsApp",
