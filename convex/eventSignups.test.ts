@@ -397,3 +397,176 @@ describe("eventSignups.applyToEvent", () => {
     });
   });
 });
+
+async function registerWithRole(
+  t: Tester,
+  admin: ReturnType<Tester["withIdentity"]>,
+  identity: string,
+  roleName: string,
+) {
+  const roles = await admin.query(components.wigxel_acl.roles.getRoles, {
+    callerId: "admin-user",
+  });
+  const role = roles.find((entry: { name: string }) => entry.name === roleName);
+  if (!role) throw new Error(`Role ${roleName} not seeded`);
+  await admin.mutation(components.wigxel_acl.identities.registerIdentity, {
+    callerId: "admin-user",
+    identity,
+    roleId: role._id,
+  });
+  return t.withIdentity({ profile_id: identity });
+}
+
+describe("eventSignups access and lifecycle", () => {
+  it("lets instructors read only their assigned events and rosters", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    await t.mutation(components.wigxel_acl.seed.seedEventRoles, {});
+    const instructor = await registerWithRole(
+      t,
+      admin,
+      "instructor-1",
+      "instructor",
+    );
+
+    const assignedId = await createPublished(admin, {
+      ...baseEvent,
+      slug: "assigned-meetup",
+      instructorIds: ["instructor-1"],
+    });
+    await createPublished(admin, { ...baseEvent, slug: "other-meetup" });
+    await t.mutation(api.eventSignups.applyToEvent, {
+      slug: "assigned-meetup",
+      optionKey: "onsite",
+      ...applicant,
+    });
+
+    const visible = await instructor.query(api.eventSignups.listEvents, {});
+    expect(visible).toHaveLength(1);
+    expect(visible[0]?._id).toBe(assignedId);
+
+    const roster = await instructor.query(
+      api.eventSignups.listEventApplications,
+      { eventId: assignedId },
+    );
+    expect(roster).toHaveLength(1);
+
+    const other = (await admin.query(api.eventSignups.listEvents, {})).find(
+      (event: Doc<"events">) => event.slug === "other-meetup",
+    );
+    if (!other) throw new Error("other event missing");
+    await expect(
+      instructor.query(api.eventSignups.listEventApplications, {
+        eventId: other._id,
+      }),
+    ).rejects.toThrow("not an instructor");
+
+    await expect(
+      instructor.mutation(api.eventSignups.setApplicationStatus, {
+        id: roster[0]?._id,
+        status: "confirmed" as const,
+      }),
+    ).rejects.toThrow("events:review");
+    await expect(
+      instructor.mutation(api.eventSignups.setPaymentStatus, {
+        id: roster[0]?._id,
+        paymentStatus: "paid" as const,
+      }),
+    ).rejects.toThrow("events:review");
+    await expect(
+      instructor.mutation(api.eventSignups.createEvent, {
+        event: { ...baseEvent, slug: "instructor-event" },
+      }),
+    ).rejects.toThrow("events:manage");
+  });
+
+  it("lets a backfilled manager review but not manage events", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    await admin.mutation(components.wigxel_acl.roles.createRole, {
+      callerId: "admin-user",
+      name: "manager",
+      description: "Manager",
+      privileges: ["inventory:manage"],
+    });
+    await t.mutation(components.wigxel_acl.seed.seedEventRoles, {});
+    const manager = await registerWithRole(t, admin, "manager-1", "manager");
+
+    const eventId = await createPublished(admin, baseEvent);
+    await createPublished(admin, { ...baseEvent, slug: "manager-other" });
+    await t.mutation(api.eventSignups.applyToEvent, {
+      slug: baseEvent.slug,
+      optionKey: "onsite",
+      ...applicant,
+    });
+    const allEvents = await manager.query(api.eventSignups.listEvents, {});
+    expect(allEvents).toHaveLength(2);
+    const rows = await manager.query(api.eventSignups.listEventApplications, {
+      eventId,
+    });
+    expect(rows).toHaveLength(1);
+    await manager.mutation(api.eventSignups.setApplicationStatus, {
+      id: rows[0]?._id,
+      status: "confirmed" as const,
+    });
+    await manager.mutation(api.eventSignups.setPaymentStatus, {
+      id: rows[0]?._id,
+      paymentStatus: "paid" as const,
+    });
+    await expect(
+      manager.mutation(api.eventSignups.createEvent, {
+        event: { ...baseEvent, slug: "manager-event" },
+      }),
+    ).rejects.toThrow("events:manage");
+  });
+
+  it("deletes empty events but blocks deletion once applications exist", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    const emptyId = await admin.mutation(api.eventSignups.createEvent, {
+      event: baseEvent,
+    });
+    await admin.mutation(api.eventSignups.deleteEvent, { id: emptyId });
+    expect(
+      await admin.query(api.eventSignups.getPublishedEvent, {
+        slug: baseEvent.slug,
+      }),
+    ).toBeNull();
+
+    const usedId = await createPublished(admin, baseEvent);
+    await t.mutation(api.eventSignups.applyToEvent, {
+      slug: baseEvent.slug,
+      optionKey: "onsite",
+      ...applicant,
+    });
+    await expect(
+      admin.mutation(api.eventSignups.deleteEvent, { id: usedId }),
+    ).rejects.toThrow("Cannot delete an event that has applications");
+  });
+
+  it("lists only instructor-role users for assignment", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("profile", {
+        id: "instructor-1",
+        firstName: "Ada",
+        lastName: "Instructor",
+        email: "ada@example.com",
+        occupation: "None",
+      });
+    });
+    await t.mutation(components.wigxel_acl.seed.seedEventRoles, {});
+    await registerWithRole(t, admin, "instructor-1", "instructor");
+
+    const rows = await admin.query(api.eventSignups.listInstructors, {});
+    expect(rows).toEqual([
+      { id: "instructor-1", name: "Ada Instructor", email: "ada@example.com" },
+    ]);
+
+    const instructor = t.withIdentity({ profile_id: "instructor-1" });
+    await expect(
+      instructor.query(api.eventSignups.listInstructors, {}),
+    ).rejects.toThrow("events:manage");
+  });
+});

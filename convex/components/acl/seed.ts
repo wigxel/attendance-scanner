@@ -208,6 +208,67 @@ export const seedPermissions = mutation({
     return { success: true, data: { count: added } };
   },
 });
+/** Privileges an existing manager role gains for the events feature. */
+const MANAGER_EVENT_PRIVILEGES = [
+  "events:view",
+  "events:review",
+  "events:notify",
+] as const;
+
+/**
+ * Idempotently seeds the instructor role with events:view and backfills any
+ * existing manager role with the event review/notify/view privileges.
+ */
+export const seedEventRoles = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const instructor = await ctx.db
+      .query("roles")
+      .withIndex("by_name", (q) => q.eq("name", "instructor"))
+      .unique();
+    let instructorResult: "created" | "updated" | "exists";
+    if (!instructor) {
+      await ctx.db.insert("roles", {
+        name: "instructor",
+        description:
+          "Event instructor — view assigned events and attendee rosters",
+        privileges: ["events:view"],
+      });
+      instructorResult = "created";
+    } else if (!instructor.privileges.includes("events:view")) {
+      await ctx.db.patch(instructor._id, {
+        privileges: [...instructor.privileges, "events:view"],
+      });
+      instructorResult = "updated";
+    } else {
+      instructorResult = "exists";
+    }
+
+    const manager = await ctx.db
+      .query("roles")
+      .withIndex("by_name", (q) => q.eq("name", "manager"))
+      .unique();
+    let managerResult: "updated" | "exists" | "missing";
+    if (!manager) {
+      managerResult = "missing";
+    } else {
+      const missing = MANAGER_EVENT_PRIVILEGES.filter(
+        (privilege) => !manager.privileges.includes(privilege),
+      );
+      if (missing.length > 0) {
+        await ctx.db.patch(manager._id, {
+          privileges: [...manager.privileges, ...missing],
+        });
+        managerResult = "updated";
+      } else {
+        managerResult = "exists";
+      }
+    }
+
+    return { instructor: instructorResult, manager: managerResult };
+  },
+});
+
 export const makeSuperAdmin = internalMutation({
   args: { identity: v.string() },
   handler: async (ctx, args) => {

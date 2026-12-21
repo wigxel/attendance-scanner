@@ -1,6 +1,15 @@
 import { v } from "convex/values";
+import { components } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import { dayKeyOf, lagosDay } from "./kpis";
+
+/** CLI entry point: `npx convex run seed:seedEventRoles`. */
+export const seedEventRoles = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    return await ctx.runMutation(components.wigxel_acl.seed.seedEventRoles, {});
+  },
+});
 
 // Seed tool for manually testing dynamic (priority) tasks.
 // internalMutation: never called by app code; run it from the CLI

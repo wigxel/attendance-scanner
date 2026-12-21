@@ -71,3 +71,35 @@ export const EVENT_PRIVILEGES = {
 /** Events default to Lagos time; reminders fire at this local hour. */
 export const DEFAULT_EVENT_TIMEZONE = "Africa/Lagos";
 export const DEFAULT_REMINDER_HOUR = 18;
+
+export const EVENT_KIND_LABELS: Record<EventKind, string> = {
+  course: "Course",
+  meetup: "Meetup",
+};
+
+export const EVENT_STATUS_LABELS: Record<EventStatus, string> = {
+  draft: "Draft",
+  published: "Published",
+  archived: "Archived",
+};
+
+export const CAPACITY_POLICY_LABELS: Record<CapacityPolicy, string> = {
+  allow: "Allow overbooking",
+  block: "Block when full",
+  waitlist: "Waitlist when full",
+};
+
+export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
+  new: "New",
+  chatted: "Chatted",
+  confirmed: "Confirmed",
+  skipped: "Skipped",
+  waitlisted: "Waitlisted",
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  not_required: "Not required",
+  unpaid: "Unpaid",
+  paid: "Paid",
+  waived: "Waived",
+};

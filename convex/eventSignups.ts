@@ -8,7 +8,7 @@ import {
   SEAT_HOLDING_STATUSES,
 } from "../lib/events";
 import { normalizePhone } from "../lib/phone.helpers";
-import { api } from "./_generated/api";
+import { api, components } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
@@ -64,10 +64,18 @@ async function requireManage(ctx: MutationCtx | QueryCtx) {
   await requirePrivilege(ctx, EVENT_PRIVILEGES.manage);
 }
 
-/** Review access: events:review, or events:view restricted to assigned events. */
-async function requireReviewer(
+/** Review access: changing statuses or payment status needs events:review. */
+async function requireReviewer(ctx: MutationCtx | QueryCtx) {
+  await requirePrivilege(ctx, EVENT_PRIVILEGES.review);
+}
+
+/**
+ * Roster read access: events:review, or events:view restricted to events the
+ * caller instructs on. Instructors are read-only.
+ */
+async function requireRosterReader(
   ctx: MutationCtx | QueryCtx,
-  eventId?: Id<"events">,
+  eventId: Id<"events">,
 ) {
   const caller = await readId(ctx);
   if (!caller) throw new ConvexError("Authentication required.");
@@ -81,7 +89,7 @@ async function requireReviewer(
   if (!view.valid) {
     throw new ConvexError("You do not have access to event applications.");
   }
-  const event = eventId ? await ctx.db.get("events", eventId) : null;
+  const event = await ctx.db.get("events", eventId);
   if (!event?.instructorIds.includes(caller)) {
     throw new ConvexError("You are not an instructor on this event.");
   }
@@ -147,6 +155,52 @@ export const setEventStatus = mutation({
   },
 });
 
+/** Hard delete is allowed only while no applications reference the event. */
+export const deleteEvent = mutation({
+  args: { id: v.id("events") },
+  handler: async (ctx, { id }) => {
+    await requireManage(ctx);
+    const event = await ctx.db.get("events", id);
+    if (!event) throw new ConvexError("Event not found.");
+    const application = await ctx.db
+      .query("eventApplications")
+      .withIndex("by_event_and_status", (q) => q.eq("eventId", id))
+      .first();
+    if (application) {
+      throw new ConvexError(
+        "Cannot delete an event that has applications. Archive it instead.",
+      );
+    }
+    await ctx.db.delete("events", id);
+  },
+});
+
+/** Users holding the instructor role, for assigning to events. */
+export const listInstructors = query({
+  args: {},
+  handler: async (
+    ctx,
+  ): Promise<Array<{ id: string; name: string; email?: string }>> => {
+    await requireManage(ctx);
+    const identities = await ctx.runQuery(
+      components.wigxel_acl.identities.listIdentitiesByRole,
+      { roleName: "instructor" },
+    );
+    return await Promise.all(
+      identities.map(async (entry: { identity: string }) => {
+        const profile = await ctx.db
+          .query("profile")
+          .withIndex("by_user_id", (q) => q.eq("id", entry.identity))
+          .unique();
+        const name = profile
+          ? `${profile.firstName} ${profile.lastName}`.trim()
+          : entry.identity;
+        return { id: entry.identity, name, email: profile?.email };
+      }),
+    );
+  },
+});
+
 /** Admin listing for the events management page. */
 export const listEvents = query({
   args: {},
@@ -156,15 +210,18 @@ export const listEvents = query({
     const manage = await ctx.runQuery(api.acl.hasPrivilege, {
       privilege: EVENT_PRIVILEGES.manage,
     });
+    const review = await ctx.runQuery(api.acl.hasPrivilege, {
+      privilege: EVENT_PRIVILEGES.review,
+    });
     const view = await ctx.runQuery(api.acl.hasPrivilege, {
       privilege: EVENT_PRIVILEGES.view,
     });
-    if (!manage.valid && !view.valid) {
+    if (!manage.valid && !review.valid && !view.valid) {
       throw new ConvexError("You do not have access to events.");
     }
     const all = await ctx.db.query("events").take(200);
-    // Instructors (view-only) see just their assigned events.
-    if (!manage.valid) {
+    // Instructors (view-only, not reviewers/managers) see just their assigned events.
+    if (!manage.valid && !review.valid) {
       return all.filter((event) => event.instructorIds.includes(caller));
     }
     return all;
@@ -294,7 +351,7 @@ export const applyToEvent = mutation({
 export const listEventApplications = query({
   args: { eventId: v.id("events") },
   handler: async (ctx, { eventId }): Promise<Doc<"eventApplications">[]> => {
-    await requireReviewer(ctx, eventId);
+    await requireRosterReader(ctx, eventId);
     return await ctx.db
       .query("eventApplications")
       .withIndex("by_event_and_status", (q) => q.eq("eventId", eventId))
@@ -318,7 +375,7 @@ export const setApplicationStatus = mutation({
     if (!application) throw new ConvexError("Application not found.");
     const event = await ctx.db.get("events", application.eventId);
     if (!event) throw new ConvexError("Event not found.");
-    await requireReviewer(ctx, event._id);
+    await requireReviewer(ctx);
     // Statuses are kind-specific: meetups have no "chatted" review stage.
     if (!(appStatusesFor(event.kind) as readonly string[]).includes(status)) {
       throw new ConvexError(`Status "${status}" is not valid for this event.`);
@@ -340,7 +397,7 @@ export const setPaymentStatus = mutation({
   handler: async (ctx, { id, paymentStatus }) => {
     const application = await ctx.db.get("eventApplications", id);
     if (!application) throw new ConvexError("Application not found.");
-    await requireReviewer(ctx, application.eventId);
+    await requireReviewer(ctx);
     await ctx.db.patch("eventApplications", id, { paymentStatus });
   },
 });

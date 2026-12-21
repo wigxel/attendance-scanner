@@ -15,7 +15,7 @@ export default async function AdminLayout(props: {
     notFound();
   }
 
-  if (!["admin", "manager"].includes(ConvexUserImpl.role(user))) {
+  if (!["admin", "manager", "instructor"].includes(ConvexUserImpl.role(user))) {
     notFound();
   }
 
