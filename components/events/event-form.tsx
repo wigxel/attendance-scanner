@@ -10,7 +10,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -267,279 +266,196 @@ export function EventForm({
 
   return (
     <Form {...form}>
-      <form onSubmit={handleFormSubmit}>
+      <form onSubmit={handleFormSubmit} className="space-y-6">
         <Card>
           <CardHeader>
             <CardTitle>Event details</CardTitle>
             <CardDescription>
-              Dates, venue, attendance options, form schema and instructors.
+              How this event is named and where it sits in its lifecycle.
             </CardDescription>
           </CardHeader>
-
-          <CardContent className="space-y-8">
-            <section className="grid gap-4 md:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Title</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g. 3D Crash Course" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="slug"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Slug</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="e.g. 3d-crash-course"
-                        disabled={slugLocked}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="kind"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Kind</FormLabel>
-                    <Select
-                      value={field.value}
-                      onValueChange={(value) =>
-                        handleKindChange(value as EventKind)
-                      }
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {EVENT_KINDS.map((value) => (
-                          <SelectItem key={value} value={value}>
-                            {EVENT_KIND_LABELS[value]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Status</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {EVENT_STATUSES.map((value) => (
-                          <SelectItem key={value} value={value}>
-                            {EVENT_STATUS_LABELS[value]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </section>
-
-            <section className="grid gap-4 md:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="dates"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Dates</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="e.g. Mon 21 – Tue 22 Dec, 2026"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="timeLabel"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Time</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="e.g. 10:00 – 16:00 daily"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="venue"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Venue</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="e.g. InSpace HQ, Port Harcourt"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="mapUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel optional>Map URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g. /shortlinks/map" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="applyDeadline"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Apply deadline</FormLabel>
-                    <FormControl>
-                      <Input type="datetime-local" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="timezone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Timezone</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Africa/Lagos" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </section>
-
-            <section className="space-y-4">
-              <div>
-                <h2 className="text-base font-medium">Attendance options</h2>
-                <p className="text-sm text-muted-foreground">
-                  Each option has its own capacity and fee. Fee 0 is free.
-                </p>
-              </div>
-              <div className="space-y-3">
-                {fields.map((field, index) => (
-                  <div
-                    key={field.id}
-                    className="grid gap-3 rounded-md border p-3 md:grid-cols-[1fr_1.4fr_0.7fr_0.7fr_auto] md:items-end"
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Title</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. 3D Crash Course" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="slug"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Slug</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g. 3d-crash-course"
+                      disabled={slugLocked}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="kind"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Kind</FormLabel>
+                  <Select
+                    value={field.value}
+                    onValueChange={(value) =>
+                      handleKindChange(value as EventKind)
+                    }
                   >
-                    <FormField
-                      control={form.control}
-                      name={`options.${index}.key`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Key</FormLabel>
-                          <FormControl>
-                            <Input placeholder="physical" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {EVENT_KINDS.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {EVENT_KIND_LABELS[value]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Status</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {EVENT_STATUSES.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {EVENT_STATUS_LABELS[value]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Schedule & venue</CardTitle>
+            <CardDescription>
+              When and where the event happens, and when applications close.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="dates"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Dates</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g. Mon 21 – Tue 22 Dec, 2026"
+                      {...field}
                     />
-                    <FormField
-                      control={form.control}
-                      name={`options.${index}.label`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Label</FormLabel>
-                          <FormControl>
-                            <Input placeholder="In person" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="timeLabel"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Time</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. 10:00 – 16:00 daily" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="venue"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Venue</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g. InSpace HQ, Port Harcourt"
+                      {...field}
                     />
-                    <FormField
-                      control={form.control}
-                      name={`options.${index}.capacity`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Capacity</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              min={0}
-                              value={field.value}
-                              onChange={(event) =>
-                                field.onChange(
-                                  event.target.value === ""
-                                    ? 0
-                                    : Number(event.target.value),
-                                )
-                              }
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name={`options.${index}.fee`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Fee (₦)</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="number"
-                              min={0}
-                              value={field.value}
-                              onChange={(event) =>
-                                field.onChange(
-                                  event.target.value === ""
-                                    ? 0
-                                    : Number(event.target.value),
-                                )
-                              }
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="mapUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel optional>Map URL</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. /shortlinks/map" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="applyDeadline"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Apply deadline</FormLabel>
+                  <FormControl>
+                    <Input type="datetime-local" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Attendance options</CardTitle>
+            <CardDescription>
+              Each option has its own capacity and fee. Fee 0 is free.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-3">
+              {fields.map((field, index) => (
+                <div key={field.id} className="space-y-4 rounded-md border p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-medium">Option {index + 1}</p>
                     <Button
                       type="button"
                       variant="ghost"
@@ -551,227 +467,309 @@ export function EventForm({
                       <Trash2 className="size-4" />
                     </Button>
                   </div>
-                ))}
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  append({ key: "", label: "", capacity: 10, fee: 0 })
-                }
-              >
-                <Plus className="size-4" /> Add option
-              </Button>
-            </section>
-
-            <section className="grid gap-4 md:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="capacityPolicy"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>When an option is full</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {CAPACITY_POLICIES.map((value) => (
-                          <SelectItem key={value} value={value}>
-                            {CAPACITY_POLICY_LABELS[value]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="schemaKey"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Form schema</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {schemaOptions.map(([key, schema]) => (
-                          <SelectItem key={key} value={key}>
-                            {schema.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="layoutKey"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Page layout</FormLabel>
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {Object.entries(EVENT_LAYOUTS).map(([key, layout]) => (
-                          <SelectItem key={key} value={key}>
-                            {layout.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </section>
-
-            <section className="grid gap-4 md:grid-cols-3">
-              <FormField
-                control={form.control}
-                name="reminderHourLocal"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel optional>Reminder hour (local)</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={23}
-                        placeholder="18"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="reminderCopy.twoDays"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel optional>2-day reminder copy</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        rows={2}
-                        placeholder="See you in two days"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="reminderCopy.oneDay"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel optional>1-day reminder copy</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        rows={2}
-                        placeholder="See you tomorrow"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </section>
-
-            <section className="space-y-3">
-              <div>
-                <h2 className="text-base font-medium">Instructors</h2>
-                <p className="text-sm text-muted-foreground">
-                  Instructors can sign in and view only their assigned events
-                  and attendee rosters.
-                </p>
-              </div>
-              <FormField
-                control={form.control}
-                name="instructorIds"
-                render={({ field }) => (
-                  <FormItem>
-                    {instructors === undefined ? (
-                      <p className="text-sm text-muted-foreground">
-                        Loading instructors…
-                      </p>
-                    ) : instructors.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        No instructors yet. Give someone the instructor role
-                        under Settings → Team.
-                      </p>
-                    ) : (
-                      <div className="grid gap-2 sm:grid-cols-2">
-                        {instructors.map((instructor) => {
-                          const checked = field.value.includes(instructor.id);
-                          return (
-                            <label
-                              key={instructor.id}
-                              htmlFor={`instructor-${instructor.id}`}
-                              className="flex items-center gap-2 rounded-md border p-2 text-sm"
-                            >
-                              <Checkbox
-                                id={`instructor-${instructor.id}`}
-                                checked={checked}
-                                onCheckedChange={(next) =>
-                                  field.onChange(
-                                    toggleId(
-                                      field.value,
-                                      instructor.id,
-                                      Boolean(next),
-                                    ),
-                                  )
-                                }
-                              />
-                              <span>
-                                {instructor.name}
-                                {instructor.email ? (
-                                  <span className="block text-xs text-muted-foreground">
-                                    {instructor.email}
-                                  </span>
-                                ) : null}
-                              </span>
-                            </label>
-                          );
-                        })}
-                      </div>
+                  <FormField
+                    control={form.control}
+                    name={`options.${index}.key`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Key</FormLabel>
+                        <FormControl>
+                          <Input placeholder="physical" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
                     )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </section>
-          </CardContent>
-
-          <CardFooter className="flex justify-end gap-2">
-            {onCancel ? (
-              <Button type="button" variant="outline" onClick={onCancel}>
-                Cancel
-              </Button>
-            ) : null}
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving..." : submitLabel}
+                  />
+                  <FormField
+                    control={form.control}
+                    name={`options.${index}.label`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Label</FormLabel>
+                        <FormControl>
+                          <Input placeholder="In person" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name={`options.${index}.capacity`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Capacity</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={0}
+                            value={field.value}
+                            onChange={(event) =>
+                              field.onChange(
+                                event.target.value === ""
+                                  ? 0
+                                  : Number(event.target.value),
+                              )
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name={`options.${index}.fee`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Fee (₦)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={0}
+                            value={field.value}
+                            onChange={(event) =>
+                              field.onChange(
+                                event.target.value === ""
+                                  ? 0
+                                  : Number(event.target.value),
+                              )
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              ))}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                append({ key: "", label: "", capacity: 10, fee: 0 })
+              }
+            >
+              <Plus className="size-4" /> Add option
             </Button>
-          </CardFooter>
+            <FormField
+              control={form.control}
+              name="capacityPolicy"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>When an option is full</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {CAPACITY_POLICIES.map((value) => (
+                        <SelectItem key={value} value={value}>
+                          {CAPACITY_POLICY_LABELS[value]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Registration & reminders</CardTitle>
+            <CardDescription>
+              Choose the code-defined signup form and page layout, and set the
+              reminder schedule.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <FormField
+              control={form.control}
+              name="schemaKey"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Form schema</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {schemaOptions.map(([key, schema]) => (
+                        <SelectItem key={key} value={key}>
+                          {schema.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="layoutKey"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Page layout</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {Object.entries(EVENT_LAYOUTS).map(([key, layout]) => (
+                        <SelectItem key={key} value={key}>
+                          {layout.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="reminderHourLocal"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel optional>Reminder hour (local)</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={23}
+                      placeholder="18"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="reminderCopy.twoDays"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel optional>2-day reminder copy</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      rows={2}
+                      placeholder="See you in two days"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="reminderCopy.oneDay"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel optional>1-day reminder copy</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      rows={2}
+                      placeholder="See you tomorrow"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Instructors</CardTitle>
+            <CardDescription>
+              Instructors can sign in and view only their assigned events and
+              attendee rosters.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <FormField
+              control={form.control}
+              name="instructorIds"
+              render={({ field }) => (
+                <FormItem>
+                  {instructors === undefined ? (
+                    <p className="text-sm text-muted-foreground">
+                      Loading instructors…
+                    </p>
+                  ) : instructors.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      No instructors yet. Give someone the instructor role under
+                      Settings → Team.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {instructors.map((instructor) => {
+                        const checked = field.value.includes(instructor.id);
+                        return (
+                          <label
+                            key={instructor.id}
+                            htmlFor={`instructor-${instructor.id}`}
+                            className="flex items-center gap-2 rounded-md border p-2 text-sm"
+                          >
+                            <Checkbox
+                              id={`instructor-${instructor.id}`}
+                              checked={checked}
+                              onCheckedChange={(next) =>
+                                field.onChange(
+                                  toggleId(
+                                    field.value,
+                                    instructor.id,
+                                    Boolean(next),
+                                  ),
+                                )
+                              }
+                            />
+                            <span>
+                              {instructor.name}
+                              {instructor.email ? (
+                                <span className="block text-xs text-muted-foreground">
+                                  {instructor.email}
+                                </span>
+                              ) : null}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+
+        <div className="flex justify-end gap-2">
+          {onCancel ? (
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Cancel
+            </Button>
+          ) : null}
+          <Button type="submit" disabled={pending}>
+            {pending ? "Saving..." : submitLabel}
+          </Button>
+        </div>
       </form>
     </Form>
   );

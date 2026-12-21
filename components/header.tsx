@@ -7,6 +7,7 @@ import {
   UserButton,
 } from "@clerk/nextjs";
 import Link from "next/link";
+import { HeaderBreadcrumbs } from "@/components/header-breadcrumbs";
 import { Logo } from "@/components/logo";
 import { useProfile } from "@/hooks/auth";
 
@@ -20,7 +21,10 @@ export function Header() {
     >
       <div className="absolute inset-0 z-0 scanline-container pointer-events-none" />
 
-      <Logo className="w-28 md:w-36" />
+      <div className="flex min-w-0 items-center gap-4">
+        <Logo className="w-28 md:w-36" />
+        <HeaderBreadcrumbs />
+      </div>
 
       <div className="flex gap-4 items-center">
         <nav>

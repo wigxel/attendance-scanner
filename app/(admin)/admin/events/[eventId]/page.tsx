@@ -48,9 +48,6 @@ export default function EventDetailPage() {
             It may not exist, or you are not assigned to it.
           </EmptyStateDescription>
         </EmptyStateContent>
-        <Button variant="outline" className="mt-4" asChild>
-          <Link href="/admin/events">Back to events</Link>
-        </Button>
       </div>
     );
   }
@@ -71,9 +68,6 @@ export default function EventDetailPage() {
     <div className="space-y-6 p-4 md:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <Button variant="ghost" size="sm" asChild className="-ml-2">
-            <Link href="/admin/events">← All events</Link>
-          </Button>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">{event.title}</h1>
             <Badge variant="outline">{EVENT_KIND_LABELS[event.kind]}</Badge>

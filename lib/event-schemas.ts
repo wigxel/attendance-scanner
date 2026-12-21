@@ -32,7 +32,7 @@ const AGE_RANGE_OPTIONS = ["16-17", "18-24", "25-34", "35+"] as const;
 
 export const EVENT_SCHEMAS = {
   "course-generic": {
-    label: "Generic course form",
+    label: "Basic Course Form",
     kind: "course",
     fields: [
       { key: "name", label: "Name", type: "text", required: true },

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -10,7 +9,6 @@ import {
   eventToFormValues,
 } from "@/components/events/event-form";
 import { RoleHasCSR } from "@/components/RoleHasCSR";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
 import { getErrorMessage } from "@/lib/error.helpers";
@@ -58,16 +56,11 @@ function EditEventContent() {
 export default function EditEventPage() {
   return (
     <div className="space-y-6 p-4 md:p-8">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Edit event</h1>
-          <p className="text-sm text-muted-foreground">
-            Update details, options, reminders and instructors.
-          </p>
-        </div>
-        <Button variant="outline" asChild>
-          <Link href="/admin/events">Back to events</Link>
-        </Button>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Edit event</h1>
+        <p className="text-sm text-muted-foreground">
+          Update details, options, reminders and instructors.
+        </p>
       </div>
       <RoleHasCSR
         privileges={[EVENT_PRIVILEGES.manage]}
