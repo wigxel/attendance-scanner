@@ -99,7 +99,4 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         Name
       >;
     };
-    stale: {
-      checkStaleFeed: FunctionReference<"mutation", "internal", {}, any, Name>;
-    };
   };

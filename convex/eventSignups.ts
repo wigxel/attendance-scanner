@@ -9,7 +9,6 @@ import {
   OG_DESCRIPTION_MAX_LENGTH,
   OPTION_KEY_MESSAGE,
   OPTION_KEY_PATTERN,
-  SEAT_HOLDING_STATUSES,
 } from "../lib/events";
 import { normalizePhone } from "../lib/phone.helpers";
 import { api, components } from "./_generated/api";
