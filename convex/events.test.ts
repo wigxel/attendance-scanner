@@ -2,6 +2,7 @@
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 import { api, components, internal } from "./_generated/api";
+import aclSchema from "./components/acl/schema";
 import courseSignupsSchema from "./components/courseSignups/schema";
 import notificationsSchema from "./components/notifications/schema";
 import schema from "./schema";
@@ -13,6 +14,7 @@ const courseSignupsModules = import.meta.glob(
 const notificationModules = import.meta.glob(
   "./components/notifications/**/*.ts",
 );
+const aclModules = import.meta.glob("./components/acl/**/*.ts");
 
 const setup = () => {
   const t = convexTest(schema, modules);
@@ -26,6 +28,7 @@ const setup = () => {
     notificationsSchema,
     notificationModules,
   );
+  t.registerComponent("wigxel_acl", aclSchema, aclModules);
   return t;
 };
 
@@ -50,6 +53,11 @@ const seedAdmin = async (t: ReturnType<typeof setup>) => {
       email: "admin@example.com",
       occupation: "None",
       role: "admin",
+    });
+    await ctx.runMutation(components.wigxel_acl.seed.seedRoles, {});
+    await ctx.runMutation(components.wigxel_acl.seed.seedPermissions, {});
+    await ctx.runMutation(components.wigxel_acl.seed.makeSuperAdmin, {
+      identity: "admin-1",
     });
   });
   return t.withIdentity({ profile_id: "admin-1" });
@@ -126,7 +134,7 @@ describe("events.sendReminderEmails", () => {
   it("rejects callers who are not reviewers", async () => {
     const t = setup();
     await expect(t.mutation(api.events.sendReminderEmails, {})).rejects.toThrow(
-      "Only admins and managers can review applications.",
+      "Authentication required.",
     );
   });
 });

@@ -69,4 +69,32 @@ describe("seed", () => {
     expect(names).toContain("kpis:manage");
     expect(new Set(names).size).toBe(names.length);
   });
+
+  it("seedEventRoles creates instructor and backfills manager", async () => {
+    const t = convexTest(schema, modules);
+    await t.mutation(api.seed.seedRoles);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("roles", {
+        name: "manager",
+        description: "Manager",
+        privileges: ["inventory:manage"],
+      });
+    });
+
+    const first = await t.mutation(api.seed.seedEventRoles);
+    expect(first).toEqual({ instructor: "created", manager: "updated" });
+    const roles = await t.run(async (ctx) => ctx.db.query("roles").collect());
+    const instructor = roles.find((role) => role.name === "instructor");
+    const manager = roles.find((role) => role.name === "manager");
+    expect(instructor?.privileges).toEqual(["events:view"]);
+    expect(manager?.privileges).toEqual([
+      "inventory:manage",
+      "events:view",
+      "events:review",
+      "events:notify",
+    ]);
+
+    const second = await t.mutation(api.seed.seedEventRoles);
+    expect(second).toEqual({ instructor: "exists", manager: "exists" });
+  });
 });

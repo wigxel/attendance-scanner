@@ -3,12 +3,14 @@ import {
   type ColumnDef,
   flexRender,
   getCoreRowModel,
+  getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   type SortingState,
   type TableMeta,
   type Table as TanStackTable,
   useReactTable,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import { ChevronDown } from "lucide-react";
 import * as React from "react";
@@ -120,6 +122,7 @@ function Root<T>({
   onLoadMore,
   pageSize,
   meta,
+  initialColumnVisibility,
   children,
 }: {
   columns: ColumnDef<T>[];
@@ -133,10 +136,13 @@ function Root<T>({
   pageSize?: number;
   /** Shared state column header renderers read via table.options.meta. */
   meta?: TableMeta<T>;
+  /** Columns hidden when the table first mounts; users can toggle them back. */
+  initialColumnVisibility?: VisibilityState;
   children: React.ReactNode;
 }) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState({});
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<VisibilityState>(initialColumnVisibility ?? {});
   const [pagination, setPagination] = React.useState({
     pageIndex: 0,
     // Without a pageSize everything renders as one page.
@@ -154,24 +160,34 @@ function Root<T>({
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
+    onGlobalFilterChange: (updater) => {
+      const current = searchTerm ?? "";
+      const next = typeof updater === "function" ? updater(current) : updater;
+      onSearchChange?.(String(next ?? ""));
+    },
     getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: pageSize ? getPaginationRowModel() : undefined,
     meta,
-    state: { sorting, columnVisibility, pagination },
+    state: {
+      sorting,
+      columnVisibility,
+      pagination,
+      globalFilter: searchTerm ?? "",
+    },
   });
 
-  const ctx = React.useMemo(
-    () => ({
-      table,
-      searchTerm,
-      onSearchChange,
-      isLoading,
-      hasMore,
-      onLoadMore,
-    }),
-    [table, searchTerm, onSearchChange, isLoading, hasMore, onLoadMore],
-  );
+  // New object every render so consumers re-render when table state (sorting,
+  // pagination, column visibility) changes — the table instance itself is stable.
+  const ctx: StdTableContextValue = {
+    table,
+    searchTerm,
+    onSearchChange,
+    isLoading,
+    hasMore,
+    onLoadMore,
+  };
 
   return (
     <StdTableContext.Provider value={ctx}>{children}</StdTableContext.Provider>

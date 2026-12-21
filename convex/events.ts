@@ -1,9 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import { COURSE, COURSE_STATUS } from "../lib/course-signups";
 import { normalizePhone } from "../lib/phone.helpers";
-import { api, components, internal } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
+import { requirePrivilege } from "./acl";
 import type { Doc } from "./components/courseSignups/_generated/dataModel";
 
 const CLOSED_MESSAGE = "Applications closed on 15 Dec.";
@@ -52,16 +53,9 @@ export const apply = mutation({
   },
 });
 
-/**
- * Admin and manager reviewers only — the same two roles the admin layout
- * admits. Mirrors `authGuard` but accepts both context types.
- */
+/** Legacy 3D crash course reviewers hold events:review. */
 async function requireReviewer(ctx: MutationCtx | QueryCtx) {
-  const profile = await ctx.runQuery(api.myFunctions.getProfile, {});
-  if (!profile || !["admin", "manager"].includes(profile.role ?? "")) {
-    throw new ConvexError("Only admins and managers can review applications.");
-  }
-  return profile;
+  await requirePrivilege(ctx, "events:review");
 }
 
 export const listApplications = query({
@@ -101,7 +95,7 @@ export const sendReminderEmails = mutation({
   handler: async (
     ctx,
   ): Promise<{ queued: number; duplicates: number; withoutEmail: number }> => {
-    await requireReviewer(ctx);
+    await requirePrivilege(ctx, "events:notify");
     const applications = (await ctx.runQuery(
       components.courseSignups.index.list,
       {},

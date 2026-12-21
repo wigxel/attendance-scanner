@@ -185,6 +185,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
       >;
     };
     seed: {
+      seedEventRoles: FunctionReference<"mutation", "internal", {}, any, Name>;
       seedPermissions: FunctionReference<"mutation", "internal", {}, any, Name>;
       seedRoles: FunctionReference<"mutation", "internal", {}, any, Name>;
     };
