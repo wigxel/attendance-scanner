@@ -157,6 +157,13 @@ export default function EventApplicationsPage() {
         searchTerm={search}
         onSearchChange={setSearch}
         pageSize={10}
+        initialColumnVisibility={{
+          city: false,
+          age: false,
+          mode: false,
+          blender: false,
+          laptop: false,
+        }}
       >
         <StdTable.Card>
           <StdTable.Header>

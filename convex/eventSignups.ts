@@ -667,7 +667,7 @@ export const applyToEvent = mutation({
     }
 
     const phone = normalizePhone(args.phone);
-    if (!phone) throw new ConvexError("Enter a valid WhatsApp number.");
+    if (!phone) throw new ConvexError("Enter a valid phone number.");
     if (!args.name.trim()) throw new ConvexError("Enter your name.");
 
     // Per-event duplicate check: same phone OR same email already applied.

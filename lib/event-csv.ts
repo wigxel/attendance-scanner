@@ -1,8 +1,10 @@
+import { formatDate } from "date-fns";
 import {
   type EventFieldDef,
   type EventSchemaDef,
   extraSchemaFields,
   formatFieldAnswer,
+  getEventSchema,
 } from "./event-schemas";
 
 export type CsvApplication = {
@@ -66,4 +68,32 @@ export function buildApplicationsCsv(input: BuildApplicationsCsvInput): string {
       .join(","),
   );
   return [header.join(","), ...lines].join("\n");
+}
+
+export type CsvEvent = {
+  slug: string;
+  schemaKey: string;
+  options: readonly { key: string; label: string }[];
+};
+
+/** Downloads the per-event applications CSV with schema-derived columns. */
+export function downloadApplicationsCsv(
+  event: CsvEvent,
+  applications: readonly CsvApplication[],
+): void {
+  if (typeof document === "undefined") return;
+  const schema = getEventSchema(event.schemaKey);
+  const csv = buildApplicationsCsv({
+    options: event.options,
+    schema,
+    applications,
+    formatTimestamp: (ms) => formatDate(ms, "dd MMM yyyy, HH:mm"),
+  });
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${event.slug}-applications.csv`;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }

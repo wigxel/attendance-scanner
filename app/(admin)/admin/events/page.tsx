@@ -67,6 +67,11 @@ export default function AdminEventsPage() {
         searchTerm={search}
         onSearchChange={setSearch}
         pageSize={10}
+        initialColumnVisibility={{
+          kind: false,
+          options: false,
+          deadline: false,
+        }}
       >
         <StdTable.Card>
           <StdTable.Header>

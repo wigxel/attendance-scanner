@@ -10,6 +10,7 @@ import {
   type TableMeta,
   type Table as TanStackTable,
   useReactTable,
+  type VisibilityState,
 } from "@tanstack/react-table";
 import { ChevronDown } from "lucide-react";
 import * as React from "react";
@@ -121,6 +122,7 @@ function Root<T>({
   onLoadMore,
   pageSize,
   meta,
+  initialColumnVisibility,
   children,
 }: {
   columns: ColumnDef<T>[];
@@ -134,10 +136,13 @@ function Root<T>({
   pageSize?: number;
   /** Shared state column header renderers read via table.options.meta. */
   meta?: TableMeta<T>;
+  /** Columns hidden when the table first mounts; users can toggle them back. */
+  initialColumnVisibility?: VisibilityState;
   children: React.ReactNode;
 }) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState({});
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<VisibilityState>(initialColumnVisibility ?? {});
   const [pagination, setPagination] = React.useState({
     pageIndex: 0,
     // Without a pageSize everything renders as one page.

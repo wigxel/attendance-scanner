@@ -41,14 +41,12 @@ export function createLegacyApplicationColumns(
     },
     {
       id: "phone",
-      header: "WhatsApp",
+      header: "Phone",
       accessorKey: "phone",
       cell: ({ row }) => (
         <a
           className="underline underline-offset-4"
-          href={`https://wa.me/${row.original.phone}`}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={`tel:${row.original.phone}`}
         >
           {row.original.phone}
         </a>

@@ -1,9 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import { formatDate } from "date-fns";
 import { Download } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -20,10 +18,11 @@ import type {
   Id,
 } from "@/convex/components/eventService/_generated/dataModel";
 import { getErrorMessage } from "@/lib/error.helpers";
-import { buildApplicationsCsv } from "@/lib/event-csv";
-import { getEventSchema } from "@/lib/event-schemas";
+import { downloadApplicationsCsv } from "@/lib/event-csv";
+import { extraSchemaFields, getEventSchema } from "@/lib/event-schemas";
 import type { ApplicationStatus, PaymentStatus } from "@/lib/events";
 import { createApplicationColumns } from "./application-columns";
+import { ApplicationDetailSheet } from "./application-detail-sheet";
 
 type Event = Doc<"events">;
 
@@ -34,13 +33,13 @@ export function ApplicationsPanel({
   event: Event;
   canReview: boolean;
 }) {
-  const router = useRouter();
   const applications = useQuery(api.eventSignups.listEventApplications, {
     eventId: event._id,
   });
   const setStatus = useMutation(api.eventSignups.setApplicationStatus);
   const setPaymentStatus = useMutation(api.eventSignups.setPaymentStatus);
   const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const schema = useMemo(
     () => getEventSchema(event.schemaKey),
     [event.schemaKey],
@@ -85,26 +84,26 @@ export function ApplicationsPanel({
       }),
     [event, schema, canReview, handleStatusChange, handlePaymentChange],
   );
+  const initialColumnVisibility = useMemo(
+    () =>
+      Object.fromEntries(
+        extraSchemaFields(schema).map((field) => [field.key, false]),
+      ),
+    [schema],
+  );
 
   if (applications === undefined) {
     return <Skeleton className="h-[50svh] w-full" />;
   }
 
+  const selectedApplication =
+    applications.find(
+      (application) => String(application._id) === selectedId,
+    ) ?? null;
+
   function downloadCsv() {
     if (!applications) return;
-    const csv = buildApplicationsCsv({
-      options: event.options,
-      schema,
-      applications,
-      formatTimestamp: (ms) => formatDate(ms, "dd MMM yyyy, HH:mm"),
-    });
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `${event.slug}-applications.csv`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    downloadApplicationsCsv(event, applications);
   }
 
   return (
@@ -123,6 +122,7 @@ export function ApplicationsPanel({
         searchTerm={search}
         onSearchChange={setSearch}
         pageSize={10}
+        initialColumnVisibility={initialColumnVisibility}
       >
         <StdTable.Card>
           <StdTable.Header>
@@ -140,9 +140,7 @@ export function ApplicationsPanel({
           </StdTable.Header>
           <StdTable.CardBody
             onRowClick={(application: { _id: string }) =>
-              router.push(
-                `/admin/events/${event._id}/applications/${application._id}`,
-              )
+              setSelectedId(String(application._id))
             }
             emptyState={
               <EmptyStateContent>
@@ -158,6 +156,12 @@ export function ApplicationsPanel({
           </StdTable.Footer>
         </StdTable.Card>
       </StdTable.Root>
+
+      <ApplicationDetailSheet
+        event={event}
+        application={selectedApplication}
+        onClose={() => setSelectedId(null)}
+      />
     </div>
   );
 }

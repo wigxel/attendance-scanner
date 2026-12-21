@@ -36,7 +36,7 @@ export const EVENT_SCHEMAS = {
     kind: "course",
     fields: [
       { key: "name", label: "Name", type: "text", required: true },
-      { key: "phone", label: "WhatsApp number", type: "text", required: true },
+      { key: "phone", label: "Phone number", type: "text", required: true },
       { key: "email", label: "Email", type: "text" },
       {
         key: "ageRange",
@@ -52,7 +52,7 @@ export const EVENT_SCHEMAS = {
     kind: "meetup",
     fields: [
       { key: "name", label: "Name", type: "text", required: true },
-      { key: "phone", label: "WhatsApp number", type: "text", required: true },
+      { key: "phone", label: "Phone number", type: "text", required: true },
       { key: "email", label: "Email", type: "text", required: true },
       {
         key: "ageRange",
@@ -68,7 +68,7 @@ export const EVENT_SCHEMAS = {
     kind: "course",
     fields: [
       { key: "name", label: "Name", type: "text", required: true },
-      { key: "phone", label: "WhatsApp number", type: "text", required: true },
+      { key: "phone", label: "Phone number", type: "text", required: true },
       { key: "email", label: "Email", type: "text" },
       { key: "city", label: "City", type: "text", required: true },
       {

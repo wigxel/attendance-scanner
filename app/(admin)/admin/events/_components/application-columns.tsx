@@ -65,13 +65,11 @@ export function createApplicationColumns(input: {
     },
     {
       id: "phone",
-      header: "WhatsApp",
+      header: "Phone",
       cell: ({ row }) => (
         <a
           className="underline underline-offset-4"
-          href={`https://wa.me/${row.original.phone}`}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={`tel:${row.original.phone}`}
           onClick={(event) => event.stopPropagation()}
         >
           {row.original.phone}
