@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { formatDate } from "date-fns";
 import { Download } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -14,7 +15,10 @@ import { StdTable } from "@/components/std-table";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/convex/_generated/api";
-import type { Doc, Id } from "@/convex/_generated/dataModel";
+import type {
+  Doc,
+  Id,
+} from "@/convex/components/eventService/_generated/dataModel";
 import { getErrorMessage } from "@/lib/error.helpers";
 import { buildApplicationsCsv } from "@/lib/event-csv";
 import { getEventSchema } from "@/lib/event-schemas";
@@ -30,6 +34,7 @@ export function ApplicationsPanel({
   event: Event;
   canReview: boolean;
 }) {
+  const router = useRouter();
   const applications = useQuery(api.eventSignups.listEventApplications, {
     eventId: event._id,
   });
@@ -104,21 +109,12 @@ export function ApplicationsPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-medium text-foreground">Applications</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {applications.length}{" "}
-            {applications.length === 1 ? "application" : "applications"}
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          onClick={downloadCsv}
-          disabled={applications.length === 0}
-        >
-          <Download className="size-4" /> Export CSV
-        </Button>
+      <div className="px-6">
+        <h2 className="text-lg font-medium text-foreground">Applications</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {applications.length}{" "}
+          {applications.length === 1 ? "application" : "applications"}
+        </p>
       </div>
 
       <StdTable.Root
@@ -131,9 +127,23 @@ export function ApplicationsPanel({
         <StdTable.Card>
           <StdTable.Header>
             <StdTable.SearchInput placeholder="Search by name, phone or email..." />
-            <StdTable.ColumnSelector />
+            <div className="ml-auto flex items-center gap-2">
+              <StdTable.ColumnSelector />
+              <Button
+                variant="outline"
+                onClick={downloadCsv}
+                disabled={applications.length === 0}
+              >
+                <Download className="size-4" /> Export CSV
+              </Button>
+            </div>
           </StdTable.Header>
           <StdTable.CardBody
+            onRowClick={(application: { _id: string }) =>
+              router.push(
+                `/admin/events/${event._id}/applications/${application._id}`,
+              )
+            }
             emptyState={
               <EmptyStateContent>
                 <EmptyStateTitle>No applications yet</EmptyStateTitle>

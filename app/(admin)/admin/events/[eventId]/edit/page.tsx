@@ -20,8 +20,13 @@ function EditEventContent() {
   const eventId = params.eventId;
   const events = useQuery(api.eventSignups.listEvents, {});
   const updateEvent = useMutation(api.eventSignups.updateEvent);
+  const loadedEvent = events?.find((row) => String(row._id) === eventId);
+  const applications = useQuery(
+    api.eventSignups.listEventApplications,
+    loadedEvent ? { eventId: loadedEvent._id } : "skip",
+  );
 
-  if (events === undefined) {
+  if (events === undefined || applications === undefined) {
     return <Skeleton className="h-[60svh] w-full" />;
   }
 
@@ -29,6 +34,9 @@ function EditEventContent() {
   if (!event) {
     return <p className="text-sm text-muted-foreground">Event not found.</p>;
   }
+  const lockedOptionKeys = Array.from(
+    new Set(applications.map((application) => application.optionKey)),
+  );
 
   const handleSubmit = async (payload: EventPayload) => {
     try {
@@ -46,7 +54,9 @@ function EditEventContent() {
     <EventForm
       key={event._id}
       initialFormData={eventToFormValues(event)}
-      slugLocked={event.status !== "draft"}
+      slugLocked
+      kindLocked={event.publishedVersion !== undefined}
+      lockedOptionKeys={lockedOptionKeys}
       onSubmit={handleSubmit}
       onCancel={() => router.push(`/admin/events/${event._id}`)}
     />
@@ -56,12 +66,13 @@ function EditEventContent() {
 export default function EditEventPage() {
   return (
     <div className="space-y-6 p-4 md:p-8">
-      <div>
+      <div className="px-6">
         <h1 className="text-2xl font-bold tracking-tight">Edit event</h1>
         <p className="text-sm text-muted-foreground">
           Update details, options, reminders and instructors.
         </p>
       </div>
+
       <RoleHasCSR
         privileges={[EVENT_PRIVILEGES.manage]}
         fallback={

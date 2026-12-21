@@ -10,7 +10,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Doc, Id } from "@/convex/_generated/dataModel";
+import type {
+  Doc,
+  Id,
+} from "@/convex/components/eventService/_generated/dataModel";
 import {
   type EventSchemaDef,
   extraSchemaFields,
@@ -69,6 +72,7 @@ export function createApplicationColumns(input: {
           href={`https://wa.me/${row.original.phone}`}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={(event) => event.stopPropagation()}
         >
           {row.original.phone}
         </a>
@@ -101,7 +105,11 @@ export function createApplicationColumns(input: {
               onStatusChange(row.original._id, value as ApplicationStatus)
             }
           >
-            <SelectTrigger size="sm" className="w-36">
+            <SelectTrigger
+              size="sm"
+              className="w-36"
+              onClick={(event) => event.stopPropagation()}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -129,7 +137,11 @@ export function createApplicationColumns(input: {
               onPaymentChange(row.original._id, value as PaymentStatus)
             }
           >
-            <SelectTrigger size="sm" className="w-36">
+            <SelectTrigger
+              size="sm"
+              className="w-36"
+              onClick={(event) => event.stopPropagation()}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

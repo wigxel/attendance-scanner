@@ -103,3 +103,38 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   paid: "Paid",
   waived: "Waived",
 };
+
+/** Hard cap for OG/meta descriptions before platforms truncate them. */
+export const OG_DESCRIPTION_MAX_LENGTH = 155;
+
+/** Shared event-form boundary limits, enforced in the form and Convex. */
+export const EVENT_LIMITS = {
+  titleMax: 80,
+  slugMax: 80,
+  venueMax: 120,
+  reminderCopyMax: 280,
+  optionKeyMax: 30,
+  optionLabelMax: 40,
+  minOptions: 1,
+  maxOptions: 10,
+  minCapacity: 1,
+  maxCapacity: 5_000,
+  minFee: 0,
+  maxFee: 5_000_000,
+} as const;
+
+/** Attendance option key: lowercase letters/digits/dashes, starts with a letter. */
+export const OPTION_KEY_PATTERN = /^[a-z][a-z0-9-]*$/;
+export const OPTION_KEY_MESSAGE =
+  "Use lowercase letters, digits or dashes, starting with a letter";
+
+/** Derives a URL slug (lowercase words joined by dashes) from an event title. */
+export function slugifyEventTitle(title: string): string {
+  return title
+    .trim()
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}

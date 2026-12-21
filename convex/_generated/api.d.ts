@@ -129,6 +129,7 @@ export declare const internal: FilterApi<
 export declare const components: {
   wigxel_acl: import("../components/acl/_generated/component.js").ComponentApi<"wigxel_acl">;
   courseSignups: import("../components/courseSignups/_generated/component.js").ComponentApi<"courseSignups">;
+  eventService: import("../components/eventService/_generated/component.js").ComponentApi<"eventService">;
   emails: import("../components/emails/_generated/component.js").ComponentApi<"emails">;
   roomMetrics: import("../components/roomMetrics/_generated/component.js").ComponentApi<"roomMetrics">;
   notifications: import("../components/notifications/_generated/component.js").ComponentApi<"notifications">;

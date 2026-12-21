@@ -1,21 +1,30 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
+import { OG_DESCRIPTION_MAX_LENGTH } from "../lib/events";
 import { api, components } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
 import aclSchema from "./components/acl/schema";
+import type { Doc } from "./components/eventService/_generated/dataModel";
+import eventsSchema from "./components/eventService/schema";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
 const aclModules = import.meta.glob("./components/acl/**/*.ts");
+const eventsModules = import.meta.glob("./components/eventService/**/*.ts");
 
 type Tester = ReturnType<typeof convexTest>;
 
 const setup = () => {
   const t = convexTest(schema, modules);
   t.registerComponent("wigxel_acl", aclSchema, aclModules);
+  t.registerComponent("eventService", eventsSchema, eventsModules);
   return t;
 };
+
+const getEventDoc = (t: Tester, id: string): Promise<Doc<"events"> | null> =>
+  t.query(components.eventService.index.getEvent, {
+    id,
+  }) as Promise<Doc<"events"> | null>;
 
 /** Seed the ACL component and make identity "admin-user" a super admin. */
 const seedAdmin = async (t: Tester) => {
@@ -48,8 +57,8 @@ const baseEvent = {
   slug: "ai-design-meetup",
   title: "AI Design Meetup",
   kind: "meetup" as const,
-  dates: "Sat 30 Jan 2027",
-  timeLabel: "18:00 – 21:00",
+  startsAt: new Date("2027-06-12T18:00:00+01:00").getTime(),
+  endsAt: new Date("2027-06-12T21:00:00+01:00").getTime(),
   timezone: "Africa/Lagos",
   venue: "InSpace HQ",
   applyDeadline: OPEN_DEADLINE,
@@ -568,5 +577,346 @@ describe("eventSignups access and lifecycle", () => {
     await expect(
       instructor.query(api.eventSignups.listInstructors, {}),
     ).rejects.toThrow("events:manage");
+  });
+});
+
+describe("eventSignups form boundaries", () => {
+  it("rejects out-of-range event fields", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    const long = (length: number) => "a".repeat(length);
+
+    await expect(
+      admin.mutation(api.eventSignups.createEvent, {
+        event: { ...baseEvent, title: long(81) },
+      }),
+    ).rejects.toThrow("Title must be");
+    await expect(
+      admin.mutation(api.eventSignups.createEvent, {
+        event: { ...baseEvent, title: "Valid title", venue: long(121) },
+      }),
+    ).rejects.toThrow("Venue must be");
+    await expect(
+      admin.mutation(api.eventSignups.createEvent, {
+        event: {
+          ...baseEvent,
+          title: "Valid title",
+          options: [{ key: "On site", label: "Onsite", capacity: 10, fee: 0 }],
+        },
+      }),
+    ).rejects.toThrow("lowercase letters");
+    await expect(
+      admin.mutation(api.eventSignups.createEvent, {
+        event: {
+          ...baseEvent,
+          title: "Valid title",
+          options: [
+            { key: "general", label: "General", capacity: 10, fee: 0 },
+            { key: "general", label: "Duplicate", capacity: 5, fee: 0 },
+          ],
+        },
+      }),
+    ).rejects.toThrow("unique");
+    await expect(
+      admin.mutation(api.eventSignups.createEvent, {
+        event: {
+          ...baseEvent,
+          title: "Valid title",
+          options: [{ key: "general", label: "General", capacity: 0, fee: 0 }],
+        },
+      }),
+    ).rejects.toThrow("capacity");
+    await expect(
+      admin.mutation(api.eventSignups.createEvent, {
+        event: {
+          ...baseEvent,
+          title: "Valid title",
+          reminderCopy: { twoDays: long(281) },
+        },
+      }),
+    ).rejects.toThrow("Reminder copy");
+  });
+
+  it("guards publish dates and locks kind and slug after first publish", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+
+    const badDateId = await admin.mutation(api.eventSignups.createEvent, {
+      event: {
+        ...baseEvent,
+        slug: "past-event",
+        startsAt: Date.now() - 60_000,
+        endsAt: Date.now() + 60_000,
+        applyDeadline: Date.now() - 1_000,
+      },
+    });
+    await expect(
+      admin.mutation(api.eventSignups.setEventStatus, {
+        id: badDateId,
+        status: "published",
+      }),
+    ).rejects.toThrow("start must be in the future");
+
+    const deadlineId = await admin.mutation(api.eventSignups.createEvent, {
+      event: {
+        ...baseEvent,
+        slug: "late-deadline",
+        applyDeadline: baseEvent.startsAt + 60_000,
+      },
+    });
+    await expect(
+      admin.mutation(api.eventSignups.setEventStatus, {
+        id: deadlineId,
+        status: "published",
+      }),
+    ).rejects.toThrow("on or before the start date");
+
+    const publishedId = await createPublished(admin, {
+      ...baseEvent,
+      slug: "locked-event",
+    });
+    const current = await getEventDoc(t, publishedId);
+    if (!current) throw new Error("event missing");
+    const {
+      _id: _ignored,
+      _creationTime: _alsoIgnored,
+      publishedSnapshot: _snapshot,
+      publishedVersion: _version,
+      publishedAt: _publishedAt,
+      ...content
+    } = current;
+    await expect(
+      admin.mutation(api.eventSignups.updateEvent, {
+        id: publishedId,
+        event: { ...content, slug: "renamed" },
+      }),
+    ).rejects.toThrow("Slug is locked");
+    await expect(
+      admin.mutation(api.eventSignups.updateEvent, {
+        id: publishedId,
+        event: { ...content, kind: "course" as const },
+      }),
+    ).rejects.toThrow("Kind is locked");
+  });
+});
+
+describe("eventSignups published snapshots", () => {
+  it("keeps the published snapshot until republished and bumps version", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    const eventId = await createPublished(admin, baseEvent);
+
+    const first = await admin.query(api.eventSignups.getPublishedEvent, {
+      slug: baseEvent.slug,
+    });
+    expect(first?.title).toBe(baseEvent.title);
+    expect(first?.status).toBe("published");
+
+    const current = await getEventDoc(t, eventId);
+    if (!current) throw new Error("event missing");
+    const {
+      _id: _ignored,
+      _creationTime: _alsoIgnored,
+      publishedSnapshot: _snapshot,
+      publishedVersion: _version,
+      publishedAt: _publishedAt,
+      ...content
+    } = current;
+    await admin.mutation(api.eventSignups.updateEvent, {
+      id: eventId,
+      event: { ...content, title: "Updated title" },
+    });
+
+    const stillPublished = await admin.query(
+      api.eventSignups.getPublishedEvent,
+      { slug: baseEvent.slug },
+    );
+    expect(stillPublished?.title).toBe(baseEvent.title);
+
+    const draftRow = (await admin.query(api.eventSignups.listEvents, {})).find(
+      (event: { _id: string }) => String(event._id) === String(eventId),
+    );
+    expect(draftRow?.title).toBe("Updated title");
+    expect(draftRow?.hasUnpublishedChanges).toBe(true);
+    expect(draftRow?.publishedVersion).toBe(1);
+
+    await admin.mutation(api.eventSignups.setEventStatus, {
+      id: eventId,
+      status: "published",
+    });
+
+    const republished = await admin.query(api.eventSignups.getPublishedEvent, {
+      slug: baseEvent.slug,
+    });
+    expect(republished?.title).toBe("Updated title");
+    const publishedRow = (
+      await admin.query(api.eventSignups.listEvents, {})
+    ).find((event: { _id: string }) => String(event._id) === String(eventId));
+    expect(publishedRow?.publishedVersion).toBe(2);
+    expect(publishedRow?.hasUnpublishedChanges).toBe(false);
+  });
+
+  it("takes applications against the published snapshot, not draft edits", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    const eventId = await createPublished(admin, baseEvent);
+
+    const current = await getEventDoc(t, eventId);
+    if (!current) throw new Error("event missing");
+    const {
+      _id: _ignored,
+      _creationTime: _alsoIgnored,
+      publishedSnapshot: _snapshot,
+      publishedVersion: _version,
+      publishedAt: _publishedAt,
+      ...content
+    } = current;
+    await admin.mutation(api.eventSignups.updateEvent, {
+      id: eventId,
+      event: {
+        ...content,
+        options: content.options.filter((option) => option.key !== "online"),
+      },
+    });
+
+    const application = await t.mutation(api.eventSignups.applyToEvent, {
+      slug: baseEvent.slug,
+      optionKey: "onsite",
+      ...applicant,
+    });
+    expect(application.status).toBe("confirmed");
+
+    await admin.mutation(api.eventSignups.setEventStatus, {
+      id: eventId,
+      status: "published",
+    });
+    await expect(
+      t.mutation(api.eventSignups.applyToEvent, {
+        slug: baseEvent.slug,
+        optionKey: "online",
+        name: "Someone New",
+        phone: "+2348030000001",
+        email: "new@example.com",
+      }),
+    ).rejects.toThrow("valid attendance option");
+
+    // Removing/re-keying an option with applications is blocked on publish.
+    await admin.mutation(api.eventSignups.updateEvent, {
+      id: eventId,
+      event: {
+        ...content,
+        options: content.options.filter((option) => option.key !== "onsite"),
+      },
+    });
+    await expect(
+      admin.mutation(api.eventSignups.setEventStatus, {
+        id: eventId,
+        status: "published",
+      }),
+    ).rejects.toThrow("applications already use it");
+  });
+});
+
+describe("eventSignups description", () => {
+  it("rejects descriptions longer than the OG cap", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    const tooLong = "a".repeat(OG_DESCRIPTION_MAX_LENGTH + 1);
+    await expect(
+      admin.mutation(api.eventSignups.createEvent, {
+        event: { ...baseEvent, description: tooLong },
+      }),
+    ).rejects.toThrow(`${OG_DESCRIPTION_MAX_LENGTH} characters or fewer`);
+
+    const eventId = await admin.mutation(api.eventSignups.createEvent, {
+      event: {
+        ...baseEvent,
+        description: "a".repeat(OG_DESCRIPTION_MAX_LENGTH),
+      },
+    });
+    const saved = await getEventDoc(t, eventId);
+    expect(saved?.description).toHaveLength(OG_DESCRIPTION_MAX_LENGTH);
+  });
+});
+
+describe("eventSignups OG images", () => {
+  it("rejects events that end before they start", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    await expect(
+      admin.mutation(api.eventSignups.createEvent, {
+        event: { ...baseEvent, endsAt: baseEvent.startsAt - 1 },
+      }),
+    ).rejects.toThrow("End date must be after start date.");
+  });
+
+  it("issues OG upload urls to managers only", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    const uploadUrl = await admin.mutation(
+      api.eventSignups.generateOgImageUploadUrl,
+      {},
+    );
+    expect(typeof uploadUrl).toBe("string");
+    expect(uploadUrl.length).toBeGreaterThan(0);
+
+    await t.mutation(components.wigxel_acl.seed.seedEventRoles, {});
+    const instructor = await registerWithRole(
+      t,
+      admin,
+      "instructor-1",
+      "instructor",
+    );
+    await expect(
+      instructor.mutation(api.eventSignups.generateOgImageUploadUrl, {}),
+    ).rejects.toThrow("events:manage");
+  });
+
+  it("validates uploaded image files and replaces the old one", async () => {
+    const t = setup();
+    const admin = await seedAdmin(t);
+    const firstId = await t.run((ctx) =>
+      ctx.storage.store(new Blob(["a"], { type: "image/png" })),
+    );
+    const missingId = await t.run(async (ctx) => {
+      const id = await ctx.storage.store(
+        new Blob(["hello"], { type: "text/plain" }),
+      );
+      await ctx.storage.delete(id);
+      return id;
+    });
+
+    await expect(
+      admin.mutation(api.eventSignups.createEvent, {
+        event: { ...baseEvent, ogImageId: missingId },
+      }),
+    ).rejects.toThrow("not found");
+
+    const eventId = await admin.mutation(api.eventSignups.createEvent, {
+      event: { ...baseEvent, ogImageId: firstId },
+    });
+    const previewUrl = await admin.query(api.eventSignups.getOgImageUrl, {
+      storageId: firstId,
+    });
+    expect(typeof previewUrl).toBe("string");
+
+    const current = await getEventDoc(t, eventId);
+    if (!current) throw new Error("created event missing");
+    const { _id: _ignored, _creationTime: _alsoIgnored, ...fields } = current;
+
+    const secondId = await t.run((ctx) =>
+      ctx.storage.store(new Blob(["b"], { type: "image/jpeg" })),
+    );
+    await admin.mutation(api.eventSignups.updateEvent, {
+      id: eventId,
+      event: { ...fields, ogImageId: secondId },
+    });
+
+    const updated = await getEventDoc(t, eventId);
+    expect(updated?.ogImageId).toBe(secondId);
+    const oldMetadata = await t.run((ctx) =>
+      ctx.db.system.get("_storage", firstId),
+    );
+    expect(oldMetadata).toBeNull();
   });
 });

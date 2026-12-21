@@ -37,12 +37,13 @@ function NewEventContent() {
 export default function NewEventPage() {
   return (
     <div className="space-y-6 p-4 md:p-8">
-      <div>
+      <div className="px-6">
         <h1 className="text-2xl font-bold tracking-tight">New event</h1>
         <p className="text-sm text-muted-foreground">
           Draft events stay hidden from the public page until published.
         </p>
       </div>
+
       <RoleHasCSR
         privileges={[EVENT_PRIVILEGES.manage]}
         fallback={

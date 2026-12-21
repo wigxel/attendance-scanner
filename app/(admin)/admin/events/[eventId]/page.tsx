@@ -1,8 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import { formatDate } from "date-fns";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Send, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -31,6 +30,7 @@ export default function EventDetailPage() {
   const eventId = params.eventId;
   const events = useQuery(api.eventSignups.listEvents, {});
   const deleteEvent = useMutation(api.eventSignups.deleteEvent);
+  const setEventStatus = useMutation(api.eventSignups.setEventStatus);
   const { valid: canManage } = usePrivilege(EVENT_PRIVILEGES.manage);
   const { valid: canReview } = usePrivilege(EVENT_PRIVILEGES.review);
 
@@ -64,9 +64,28 @@ export default function EventDetailPage() {
     }
   };
 
+  const handlePublish = async () => {
+    try {
+      await setEventStatus({ id: event._id, status: "published" });
+      toast.success(
+        event.status === "published" ? "Changes published" : "Event published",
+      );
+    } catch (error) {
+      toast.error("Could not publish event", {
+        description: getErrorMessage(error),
+      });
+    }
+  };
+
+  const needsPublish =
+    event.status === "draft" ||
+    (event.status === "published" && event.hasUnpublishedChanges);
+  const publishLabel =
+    event.status === "published" ? "Publish changes" : "Publish event";
+
   return (
     <div className="space-y-6 p-4 md:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 px-6">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold tracking-tight">{event.title}</h1>
@@ -76,17 +95,34 @@ export default function EventDetailPage() {
             >
               {EVENT_STATUS_LABELS[event.status]}
             </Badge>
+            {event.status === "published" && event.hasUnpublishedChanges ? (
+              <Badge variant="warning">Unpublished changes</Badge>
+            ) : null}
           </div>
-          <p className="text-sm text-muted-foreground">
-            {event.dates} · {event.timeLabel} · {event.venue}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            /events/{event.slug} · Apply by{" "}
-            {formatDate(event.applyDeadline, "dd MMM yyyy, HH:mm")}
-          </p>
         </div>
+
         {canManage ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {needsPublish ? (
+              <ConfirmAction
+                title={
+                  event.status === "published"
+                    ? "Publish changes?"
+                    : "Publish this event?"
+                }
+                description={
+                  event.status === "published"
+                    ? "The public event page will switch to the current draft details and options. The previous published version is replaced."
+                    : "The public event page goes live with the current details and options."
+                }
+                confirmLabel={publishLabel}
+                onConfirm={handlePublish}
+              >
+                <Button>
+                  <Send className="size-4" /> {publishLabel}
+                </Button>
+              </ConfirmAction>
+            ) : null}
             <Button variant="outline" asChild>
               <Link href={`/admin/events/${event._id}/edit`}>
                 <Pencil className="size-4" /> Edit event
