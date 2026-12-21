@@ -9,7 +9,6 @@ import {
   OG_DESCRIPTION_MAX_LENGTH,
   OPTION_KEY_MESSAGE,
   OPTION_KEY_PATTERN,
-  SEAT_HOLDING_STATUSES,
 } from "../lib/events";
 import { normalizePhone } from "../lib/phone.helpers";
 import { api, components } from "./_generated/api";
@@ -285,14 +284,9 @@ async function assertPublishable(
 }
 
 function withoutSystemFields<T extends object>(record: T): T {
-  const {
-    _id: _ignored,
-    _creationTime: _alsoIgnored,
-    ...rest
-  } = record as T & {
-    _id?: unknown;
-    _creationTime?: unknown;
-  };
+  const rest = { ...record } as Record<string, unknown>;
+  delete rest._id;
+  delete rest._creationTime;
   return rest as T;
 }
 
