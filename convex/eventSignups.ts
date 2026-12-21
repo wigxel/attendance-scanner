@@ -284,9 +284,14 @@ async function assertPublishable(
 }
 
 function withoutSystemFields<T extends object>(record: T): T {
-  const rest = { ...record } as Record<string, unknown>;
-  delete rest._id;
-  delete rest._creationTime;
+  const {
+    _id: _ignored,
+    _creationTime: _alsoIgnored,
+    ...rest
+  } = record as T & {
+    _id?: unknown;
+    _creationTime?: unknown;
+  };
   return rest as T;
 }
 
