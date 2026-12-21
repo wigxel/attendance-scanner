@@ -34,7 +34,7 @@ export default function AdminEventsPage() {
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-8">
+    <div className="space-y-6 py-4 md:py-8">
       <div className="flex flex-wrap px-6 items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Events</h1>

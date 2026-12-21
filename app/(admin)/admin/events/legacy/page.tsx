@@ -128,7 +128,7 @@ export default function EventApplicationsPage() {
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-8">
+    <div className="space-y-6 py-4 md:py-8">
       <div className="flex flex-wrap items-start justify-between gap-4 px-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
