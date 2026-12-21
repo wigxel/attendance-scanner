@@ -1335,7 +1335,6 @@ export const recordSalePayment = mutation({
   args: {
     saleId: v.string(),
     amountKobo: v.number(),
-    paidAt: v.optional(v.string()),
     channel: paymentChannelValidator,
     note: v.optional(v.string()),
   },

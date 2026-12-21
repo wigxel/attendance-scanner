@@ -123,37 +123,6 @@ function ensurePositiveKobo(label: string, value: number) {
   }
 }
 
-function ensurePaidAt(value: string | undefined) {
-  if (value === undefined) return new Date().toISOString();
-  if (Number.isNaN(Date.parse(value))) {
-    throw new ConvexError("paidAt must be a valid date.");
-  }
-  return value;
-}
-
-function paidDay(iso: string) {
-  return new Date(iso).toISOString().slice(0, 10);
-}
-
-/** Money cannot arrive before the sale happened or after today. */
-function ensurePaidAtInWindow(
-  paidAt: string,
-  saleOccurredAt: string,
-  now: string,
-) {
-  // ponytail: day-granular UTC compare to match the date picker; a shop
-  // timezone far enough east of UTC can hit a one-hour window after local
-  // midnight where its "today" is still yesterday in UTC — the toast explains.
-  if (paidDay(paidAt) < paidDay(saleOccurredAt)) {
-    throw new ConvexError(
-      "A payment cannot be dated before the sale was recorded.",
-    );
-  }
-  if (paidDay(paidAt) > paidDay(now)) {
-    throw new ConvexError("A payment cannot be dated in the future.");
-  }
-}
-
 async function loadSale(
   ctx: MutationCtx,
   saleId: Id<"sales">,
@@ -170,7 +139,6 @@ export const recordPayment = mutation({
     callerId: v.string(),
     saleId: v.id("sales"),
     amountKobo: v.number(),
-    paidAt: v.optional(v.string()),
     channel: paymentChannel,
     note: v.optional(v.string()),
   },
@@ -188,13 +156,11 @@ export const recordPayment = mutation({
     }
 
     const now = new Date().toISOString();
-    const paidAt = ensurePaidAt(args.paidAt);
-    ensurePaidAtInWindow(paidAt, sale.occurredAt, now);
 
     return await ctx.db.insert("salePayments", {
       saleId: args.saleId,
       amountKobo: args.amountKobo,
-      paidAt,
+      paidAt: now,
       channel: args.channel,
       kind: "payment",
       note: args.note?.trim() || undefined,

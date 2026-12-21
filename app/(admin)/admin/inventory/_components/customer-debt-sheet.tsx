@@ -242,7 +242,6 @@ export function CustomerDebtSheet({ customer, onOpenChange }: DebtSheetProps) {
           }}
           saleId={paymentSale._id}
           outstandingKobo={paymentSale.outstandingKobo}
-          saleOccurredAt={paymentSale.occurredAt}
         />
       ) : null}
     </>

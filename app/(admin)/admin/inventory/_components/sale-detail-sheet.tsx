@@ -326,7 +326,6 @@ export function SaleDetailSheet({
           onOpenChange={setPaymentDialogOpen}
           saleId={detail.sale._id}
           outstandingKobo={detail.outstandingKobo}
-          saleOccurredAt={detail.sale.occurredAt}
         />
       ) : null}
 

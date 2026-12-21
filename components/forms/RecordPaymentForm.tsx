@@ -14,7 +14,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -42,48 +41,21 @@ export function paymentAmountError(
   return null;
 }
 
-/** Today as YYYY-MM-DD in the shop's own timezone. */
-function todayInputValue() {
-  return new Date().toLocaleDateString("en-CA");
-}
-
-/** The payment date input works in days; compare days, not instants. */
-function localDay(iso: string) {
-  return new Date(iso).toLocaleDateString("en-CA");
-}
-
-/** Why this date cannot be when the money arrived, or null when it can. */
-export function paymentDateError(
-  paidAt: string,
-  saleOccurredAtISO: string,
-): string | null {
-  if (localDay(paidAt) < localDay(saleOccurredAtISO)) {
-    return "That date is before the sale was recorded.";
-  }
-  if (paidAt > todayInputValue()) return "That date is in the future.";
-  return null;
-}
-
 export function defaultPaymentFormState(
   outstandingKobo: number,
 ): PaymentFormValues {
   return {
     amount: (outstandingKobo / 100).toFixed(2),
-    paidAt: todayInputValue(),
     channel: "cash",
     note: "",
   };
 }
 
-/** The balance due caps the amount, and the sale's day caps the date. */
-const paymentFormSchema = (
-  outstandingKobo: number,
-  saleOccurredAtISO: string,
-) =>
+/** The balance due caps the amount. Payments are dated when they are recorded. */
+const paymentFormSchema = (outstandingKobo: number) =>
   z
     .object({
       amount: z.string(),
-      paidAt: z.string().min(1, { message: "When was this paid?" }),
       channel: z.enum(PAYMENT_CHANNELS),
       note: z.string(),
     })
@@ -96,15 +68,6 @@ const paymentFormSchema = (
           message: amountError,
         });
       }
-
-      const dateError = paymentDateError(values.paidAt, saleOccurredAtISO);
-      if (dateError) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ["paidAt"],
-          message: dateError,
-        });
-      }
     });
 
 export type PaymentFormValues = z.infer<ReturnType<typeof paymentFormSchema>>;
@@ -114,8 +77,6 @@ type RecordPaymentFormProps = {
   isLoading?: boolean;
   /** The most this payment may be; the schema refuses anything above it. */
   outstandingKobo: number;
-  /** When the sale happened; the schema refuses an earlier payment date. */
-  saleOccurredAt: string;
   onSubmit: (values: PaymentFormValues) => Promise<void>;
   onCancel?: () => void;
 };
@@ -124,12 +85,11 @@ export function RecordPaymentForm({
   initialFormData,
   isLoading = false,
   outstandingKobo,
-  saleOccurredAt,
   onSubmit,
   onCancel,
 }: RecordPaymentFormProps) {
   const form = useForm<PaymentFormValues>({
-    resolver: zodResolver(paymentFormSchema(outstandingKobo, saleOccurredAt)),
+    resolver: zodResolver(paymentFormSchema(outstandingKobo)),
     defaultValues: initialFormData ?? defaultPaymentFormState(outstandingKobo),
   });
 
@@ -156,51 +116,30 @@ export function RecordPaymentForm({
           )}
         />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField
-            control={form.control}
-            name="paidAt"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Date</FormLabel>
+        <FormField
+          control={form.control}
+          name="channel"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Tender</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
-                  <Input
-                    type="date"
-                    min={localDay(saleOccurredAt)}
-                    max={todayInputValue()}
-                    {...field}
-                  />
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
                 </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="channel"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Tender</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {PAYMENT_CHANNELS.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {paymentChannelLabels[value]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+                <SelectContent>
+                  {PAYMENT_CHANNELS.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {paymentChannelLabels[value]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
         <FormField
           control={form.control}
