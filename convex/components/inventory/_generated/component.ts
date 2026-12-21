@@ -230,7 +230,6 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           callerId: string;
           channel: "cash" | "pos" | "transfer";
           note?: string;
-          paidAt?: string;
           saleId: string;
         },
         any,
@@ -338,7 +337,6 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           callerId: string;
           channel: "cash" | "pos" | "transfer";
           note?: string;
-          paidAt?: string;
           saleId: string;
         },
         any,

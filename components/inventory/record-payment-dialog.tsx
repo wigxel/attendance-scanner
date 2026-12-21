@@ -25,8 +25,6 @@ type RecordPaymentDialogProps = {
   saleId: string;
   /** The most this payment may be; the host refuses anything above it. */
   outstandingKobo: number;
-  /** When the sale happened; the form refuses an earlier payment date. */
-  saleOccurredAt: string;
   onOpenChange: (open: boolean) => void;
 };
 
@@ -35,7 +33,6 @@ export function RecordPaymentDialog({
   onOpenChange,
   saleId,
   outstandingKobo,
-  saleOccurredAt,
 }: RecordPaymentDialogProps) {
   const recordPayment = useMutation(api.inventory.recordSalePayment);
   useTrackOpen("inventory_payment_dialog_opened", open, {
@@ -50,7 +47,6 @@ export function RecordPaymentDialog({
       await recordPayment({
         saleId,
         amountKobo,
-        paidAt: new Date(values.paidAt).toISOString(),
         channel: values.channel,
         note: values.note.trim() || undefined,
       });
@@ -80,7 +76,6 @@ export function RecordPaymentDialog({
 
         <RecordPaymentForm
           outstandingKobo={outstandingKobo}
-          saleOccurredAt={saleOccurredAt}
           initialFormData={defaultPaymentFormState(outstandingKobo)}
           onSubmit={handleSubmit}
           onCancel={() => onOpenChange(false)}
