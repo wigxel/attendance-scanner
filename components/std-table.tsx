@@ -3,6 +3,7 @@ import {
   type ColumnDef,
   flexRender,
   getCoreRowModel,
+  getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   type SortingState,
@@ -154,11 +155,22 @@ function Root<T>({
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     onPaginationChange: setPagination,
+    onGlobalFilterChange: (updater) => {
+      const current = searchTerm ?? "";
+      const next = typeof updater === "function" ? updater(current) : updater;
+      onSearchChange?.(String(next ?? ""));
+    },
     getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: pageSize ? getPaginationRowModel() : undefined,
     meta,
-    state: { sorting, columnVisibility, pagination },
+    state: {
+      sorting,
+      columnVisibility,
+      pagination,
+      globalFilter: searchTerm ?? "",
+    },
   });
 
   // New object every render so consumers re-render when table state (sorting,

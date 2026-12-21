@@ -3,34 +3,22 @@
 import { useMutation, useQuery } from "convex/react";
 import { formatDate } from "date-fns";
 import { Download, Mail } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
-  EmptyState,
   EmptyStateContent,
   EmptyStateDescription,
   EmptyStateTitle,
 } from "@/components/empty-state";
+import { StdTable } from "@/components/std-table";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { api } from "@/convex/_generated/api";
-import { COURSE_STATUS, type CourseStatus } from "@/lib/course-signups";
+import type { CourseStatus } from "@/lib/course-signups";
 import { getErrorMessage } from "@/lib/error.helpers";
+import { csvCell } from "@/lib/event-csv";
+import { createLegacyApplicationColumns } from "./_components/legacy-application-columns";
 
 const BLENDER_LABELS = {
   none: "None",
@@ -38,24 +26,30 @@ const BLENDER_LABELS = {
   model: "Can model",
 } as const;
 
-// Minimal review surface: newest first, one status control per row, and a CSV
-// the team can share. The row count is small (under 50 by design), so a plain
-// table beats a paginated data table here.
 export default function EventApplicationsPage() {
   const applications = useQuery(api.events.listApplications, {});
   const setStatus = useMutation(api.events.setApplicationStatus);
   const sendReminderEmails = useMutation(api.events.sendReminderEmails);
+  const [search, setSearch] = useState("");
 
-  async function changeStatus(id: string, status: CourseStatus) {
-    try {
-      await setStatus({ id, status });
-      toast.success(`Marked ${status}`);
-    } catch (error) {
-      toast.error("Could not update status", {
-        description: getErrorMessage(error),
-      });
-    }
-  }
+  const changeStatus = useCallback(
+    async (id: string, status: CourseStatus) => {
+      try {
+        await setStatus({ id, status });
+        toast.success(`Marked ${status}`);
+      } catch (error) {
+        toast.error("Could not update status", {
+          description: getErrorMessage(error),
+        });
+      }
+    },
+    [setStatus],
+  );
+
+  const columns = useMemo(
+    () => createLegacyApplicationColumns(changeStatus),
+    [changeStatus],
+  );
 
   async function remindConfirmed() {
     try {
@@ -77,27 +71,7 @@ export default function EventApplicationsPage() {
   }
 
   if (applications === undefined) {
-    return (
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-10 w-64" />
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-12 w-full" />
-        ))}
-      </div>
-    );
-  }
-
-  if (applications.length === 0) {
-    return (
-      <EmptyState isEmpty>
-        <EmptyStateContent>
-          <EmptyStateTitle>No applications yet</EmptyStateTitle>
-          <EmptyStateDescription>
-            Applications from /events/3d-crash-course land here.
-          </EmptyStateDescription>
-        </EmptyStateContent>
-      </EmptyState>
-    );
+    return <Skeleton className="h-[60svh] w-full" />;
   }
 
   const physical = applications.filter((r) => r.mode === "physical").length;
@@ -111,8 +85,7 @@ export default function EventApplicationsPage() {
   const confirmedOnline = confirmedWithEmail.length - confirmedInPerson;
 
   function downloadCsv() {
-    const rows = applications;
-    if (!rows) return;
+    if (!applications) return;
     const header = [
       "created",
       "name",
@@ -126,7 +99,7 @@ export default function EventApplicationsPage() {
       "can_install",
       "status",
     ];
-    const lines = rows.map((row) =>
+    const lines = applications.map((row) =>
       [
         formatDate(row._creationTime, "dd MMM, HH:mm"),
         row.name,
@@ -155,115 +128,65 @@ export default function EventApplicationsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
+    <div className="space-y-6 p-4 md:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-4 px-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
             3D crash course applications
           </h1>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             {applications.length} applications · {physical} in person ·{" "}
             {virtual} online
           </p>
         </div>
-        <div className="flex gap-2">
-          <ConfirmAction
-            title="Send reminder emails?"
-            description={`Queues a reminder email to ${confirmedWithEmail.length} confirmed ${confirmedWithEmail.length === 1 ? "applicant" : "applicants"} with an email address — ${confirmedInPerson} in person, ${confirmedOnline} online. Anyone already reminded today is skipped.`}
-            confirmLabel="Send reminders"
-            onConfirm={remindConfirmed}
-          >
-            <Button
-              variant="outline"
-              disabled={confirmedWithEmail.length === 0}
-            >
-              <Mail /> Send reminders
-            </Button>
-          </ConfirmAction>
-          <Button variant="outline" onClick={downloadCsv}>
-            <Download /> Export CSV
+        <ConfirmAction
+          title="Send reminder emails?"
+          description={`Queues a reminder email to ${confirmedWithEmail.length} confirmed ${confirmedWithEmail.length === 1 ? "applicant" : "applicants"} with an email address — ${confirmedInPerson} in person, ${confirmedOnline} online. Anyone already reminded today is skipped.`}
+          confirmLabel="Send reminders"
+          onConfirm={remindConfirmed}
+        >
+          <Button variant="outline" disabled={confirmedWithEmail.length === 0}>
+            <Mail className="size-4" /> Send reminders
           </Button>
-        </div>
+        </ConfirmAction>
       </div>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Applied</TableHead>
-            <TableHead>Name</TableHead>
-            <TableHead>WhatsApp</TableHead>
-            <TableHead>City</TableHead>
-            <TableHead>Age</TableHead>
-            <TableHead>Mode</TableHead>
-            <TableHead>Blender</TableHead>
-            <TableHead>Laptop</TableHead>
-            <TableHead>Status</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {applications.map((row) => (
-            <TableRow key={row._id}>
-              <TableCell className="whitespace-nowrap">
-                {formatDate(row._creationTime, "dd MMM, HH:mm")}
-              </TableCell>
-              <TableCell className="font-medium">{row.name}</TableCell>
-              <TableCell>
-                <a
-                  className="underline underline-offset-4"
-                  href={`https://wa.me/${row.phone}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {row.phone}
-                </a>
-              </TableCell>
-              <TableCell>{row.city}</TableCell>
-              <TableCell>{row.ageRange}</TableCell>
-              <TableCell>
-                {row.mode === "physical" ? "In person" : "Online"}
-              </TableCell>
-              <TableCell>{BLENDER_LABELS[row.blenderLevel]}</TableCell>
-              <TableCell>
-                {row.hasLaptop
-                  ? row.canInstall
-                    ? "Yes"
-                    : "Yes, needs help"
-                  : "No"}
-              </TableCell>
-              <TableCell>
-                <Select
-                  value={row.status}
-                  onValueChange={(value) =>
-                    changeStatus(row._id, value as CourseStatus)
-                  }
-                >
-                  <SelectTrigger size="sm" className="w-32">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {COURSE_STATUS.map((status) => (
-                      <SelectItem
-                        key={status}
-                        value={status}
-                        className="capitalize"
-                      >
-                        {status}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <StdTable.Root
+        columns={columns}
+        data={applications}
+        searchTerm={search}
+        onSearchChange={setSearch}
+        pageSize={10}
+      >
+        <StdTable.Card>
+          <StdTable.Header>
+            <StdTable.SearchInput placeholder="Search by name, phone or city..." />
+            <div className="ml-auto flex items-center gap-2">
+              <StdTable.ColumnSelector />
+              <Button
+                variant="outline"
+                onClick={downloadCsv}
+                disabled={applications.length === 0}
+              >
+                <Download className="size-4" /> Export CSV
+              </Button>
+            </div>
+          </StdTable.Header>
+          <StdTable.CardBody
+            emptyState={
+              <EmptyStateContent>
+                <EmptyStateTitle>No applications yet</EmptyStateTitle>
+                <EmptyStateDescription>
+                  Applications from /events/3d-crash-course land here.
+                </EmptyStateDescription>
+              </EmptyStateContent>
+            }
+          />
+          <StdTable.Footer>
+            <StdTable.Pagination />
+          </StdTable.Footer>
+        </StdTable.Card>
+      </StdTable.Root>
     </div>
   );
-}
-
-function csvCell(value: string): string {
-  if (/[",\n]/.test(value)) {
-    return `"${value.replaceAll('"', '""')}"`;
-  }
-  return value;
 }
