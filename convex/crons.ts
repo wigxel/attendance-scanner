@@ -37,14 +37,6 @@ crons.interval(
   {},
 );
 
-// watchdog for the sensor feed itself: alerts when raw readings stop
-crons.interval(
-  "check stale sensor feed",
-  { minutes: 2 },
-  internal.roomMetrics.checkStaleFeed,
-  {},
-);
-
 // retry sweep: notifications.send also runs this immediately after queueing,
 // so this is only the safety net for failed/stuck rows
 crons.interval(

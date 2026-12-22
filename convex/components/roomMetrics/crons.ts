@@ -24,4 +24,14 @@ crons.daily(
   {},
 );
 
+// stale-feed watchdog lives here, not on the app-level cron: components
+// do not export internal functions to the parent, so an app cron can
+// never reach internal.stale.checkStaleFeed (see convex/crons.ts history).
+crons.interval(
+  "check stale sensor feed",
+  { minutes: 2 },
+  internal.stale.checkStaleFeed,
+  {},
+);
+
 export default crons;
