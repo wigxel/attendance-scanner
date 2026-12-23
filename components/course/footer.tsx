@@ -42,7 +42,9 @@ export function CourseFooter() {
               >
                 Wigxel
               </a>{" "}
-              &copy; {new Date().getFullYear()} InSpace Nexus Limited
+              &copy;{" "}
+              <span suppressHydrationWarning>{new Date().getFullYear()}</span>{" "}
+              InSpace Nexus Limited
             </span>
             <ThemeSelect />
           </div>
