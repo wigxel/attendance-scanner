@@ -90,7 +90,9 @@ export function MakersFooter() {
                 business@inspace.ng
               </a>
             </span>
-            <span>© {new Date().getFullYear()} InSpace Nexus Limited</span>
+            <span suppressHydrationWarning>
+              © {new Date().getFullYear()} InSpace Nexus Limited
+            </span>
           </div>
         </div>
 

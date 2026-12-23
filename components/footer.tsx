@@ -16,7 +16,12 @@ export function Footer() {
             >
               Wigxel
             </a>{" "}
-            &copy; {new Date().getFullYear()} InSpace Nexus Limited
+            {/* server renders UTC year, client renders local year — they
+                disagree around New Year (and stale prerenders all Jan 1),
+                which is React hydration error #418 on every page */}
+            &copy;{" "}
+            <span suppressHydrationWarning>{new Date().getFullYear()}</span>{" "}
+            InSpace Nexus Limited
           </p>
 
           <ThemeSelect />
